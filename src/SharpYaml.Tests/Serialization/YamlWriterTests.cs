@@ -87,6 +87,24 @@ public sealed class YamlWriterTests
     }
 
     [TestMethod]
+    public void PropertyName_WithTrailingColon_IsAlwaysQuotedAndRoundTrips()
+    {
+        var options = new YamlSerializerOptions { UnsafeAllowColonInPlainScalarKeys = true };
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartMapping();
+        writer.WritePropertyName("group:");
+        writer.WriteScalar("value");
+        writer.WriteEndMapping();
+
+        var yaml = buffer.ToString();
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual("\"group:\": value", yaml);
+        Assert.AreEqual("value", result!["group:"]);
+    }
+
+    [TestMethod]
     [DataRow(false, "group:name")]
     [DataRow(false, "group: name")]
     [DataRow(true, "group:name")]
