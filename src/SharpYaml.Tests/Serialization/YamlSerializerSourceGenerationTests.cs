@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 
 using System;
 using System.Collections.Generic;
@@ -857,6 +857,29 @@ internal partial class TestYamlSerializerContext : YamlSerializerContext
         : base(options)
     {
     }
+}
+
+internal abstract class RuntimeConverterBaseYamlSerializerContext(YamlSerializerOptions options)
+    : YamlSerializerContext(options with
+    {
+        Converters =
+        [
+            new RuntimeGuidConverter(
+                "base:id",
+                Guid.Parse("77777777-7777-7777-7777-777777777777")),
+            .. options.Converters,
+        ],
+    })
+{
+    protected RuntimeConverterBaseYamlSerializerContext()
+        : this(new YamlSerializerOptions())
+    {
+    }
+}
+
+[YamlSerializable(typeof(GeneratedRuntimeConverterHolder))]
+internal partial class RuntimeConverterBaseYamlSerializerContextImpl : RuntimeConverterBaseYamlSerializerContext
+{
 }
 
 [YamlSerializable(typeof(GeneratedTransitiveConfig))]
@@ -2079,6 +2102,20 @@ public class YamlSerializerSourceGenerationTests
         Assert.AreEqual(optionalId, value.OptionalId);
         StringAssert.Contains(yaml, "Id: \"ref:id\"");
         StringAssert.Contains(yaml, "OptionalId: \"ref:optional-id\"");
+    }
+
+    [TestMethod]
+    public void GeneratedContextDefaultUsesRuntimeConvertersAddedByBaseConstructor()
+    {
+        var id = Guid.Parse("77777777-7777-7777-7777-777777777777");
+        var context = RuntimeConverterBaseYamlSerializerContextImpl.Default;
+
+        var value = YamlSerializer.Deserialize<GeneratedRuntimeConverterHolder>("Id: base:id\n", context);
+        var yaml = YamlSerializer.Serialize(new GeneratedRuntimeConverterHolder { Id = id }, context);
+
+        Assert.IsNotNull(value);
+        Assert.AreEqual(id, value.Id);
+        StringAssert.Contains(yaml, "Id: \"base:id\"");
     }
 
     [TestMethod]
