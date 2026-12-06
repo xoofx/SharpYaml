@@ -47,6 +47,68 @@ public sealed class YamlWriterTests
     }
 
     [TestMethod]
+    [DataRow(false, "\"group:name\": value")]
+    [DataRow(true, "group:name: value")]
+    public void PropertyName_WithColon_RespectsOptionAndRoundTrips(bool allowColon, string expectedYaml)
+    {
+        var options = new YamlSerializerOptions { UnsafeAllowColonInPlainScalarKeys = allowColon };
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartMapping();
+        writer.WritePropertyName("group:name");
+        writer.WriteScalar("value");
+        writer.WriteEndMapping();
+
+        var yaml = buffer.ToString();
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual(expectedYaml, yaml);
+        Assert.AreEqual("value", result!["group:name"]);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void PropertyName_WithColonFollowedByWhitespace_IsAlwaysQuoted(bool allowColon)
+    {
+        var options = new YamlSerializerOptions { UnsafeAllowColonInPlainScalarKeys = allowColon };
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartMapping();
+        writer.WritePropertyName("group: name");
+        writer.WriteScalar("value");
+        writer.WriteEndMapping();
+
+        var yaml = buffer.ToString();
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual("\"group: name\": value", yaml);
+        Assert.AreEqual("value", result!["group: name"]);
+    }
+
+    [TestMethod]
+    [DataRow(false, "group:name")]
+    [DataRow(false, "group: name")]
+    [DataRow(true, "group:name")]
+    [DataRow(true, "group: name")]
+    public void ScalarValue_WithColon_IsAlwaysQuoted(bool allowColon, string value)
+    {
+        var options = new YamlSerializerOptions { UnsafeAllowColonInPlainScalarKeys = allowColon };
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartMapping();
+        writer.WritePropertyName("key");
+        writer.WriteScalar(value);
+        writer.WriteEndMapping();
+
+        var yaml = buffer.ToString();
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual($"key: \"{value}\"", yaml);
+        Assert.AreEqual(value, result!["key"]);
+    }
+
+    [TestMethod]
     public void RootScalars_ForNumbersAndSpecialFloats_AreEmittedPlain()
     {
         var writer = CreateWriter(new YamlSerializerOptions(), out var buffer);
