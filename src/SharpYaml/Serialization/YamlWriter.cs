@@ -1,4 +1,4 @@
-// // Copyright (c) Alexandre Mutel. All rights reserved.
+﻿// // Copyright (c) Alexandre Mutel. All rights reserved.
 // // Licensed under the MIT license.
 // // See LICENSE.txt file in the project root for full license information.
 
@@ -1667,7 +1667,7 @@ public sealed class YamlWriter : YamlReaderWriterBase
         " $()+-./0123456789;<=?ABCDEFGHIJKLMNOPQRSTUVWXYZ\\^_abcdefghijklmnopqrstuvwxyz~");
 #endif
 
-    private static bool IsPlainSafe(ReadOnlySpan<char> value, bool isKey)
+    private bool IsPlainSafe(ReadOnlySpan<char> value, bool isKey)
     {
         // Keep it conservative: if in doubt, quote.
         if (value.Length == 0)
@@ -1723,7 +1723,14 @@ public sealed class YamlWriter : YamlReaderWriterBase
             {
                 return false;
             }
-            if (c is ':' or '#' or '{' or '}' or '[' or ']' or ',' or '&' or '*' or '!' or '|' or '>' or '\'' or '"' or '%' or '@' or '`')
+
+            if (c is ':')
+            {
+                if (isKey && !Options.UnsafeAllowColonInPlainScalarKeys)
+                    return false;
+            }
+
+            if (c is '#' or '{' or '}' or '[' or ']' or ',' or '&' or '*' or '!' or '|' or '>' or '\'' or '"' or '%' or '@' or '`')
             {
                 return false;
             }
