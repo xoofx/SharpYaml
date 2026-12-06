@@ -1726,8 +1726,13 @@ public sealed class YamlWriter : YamlReaderWriterBase
 
             if (c is ':')
             {
-                if (isKey && !Options.UnsafeAllowColonInPlainScalarKeys)
+                if (!isKey
+                    || !Options.UnsafeAllowColonInPlainScalarKeys
+                    || i + 1 == value.Length
+                    || char.IsWhiteSpace(value[i + 1]))
+                {
                     return false;
+                }
             }
 
             if (c is '#' or '{' or '}' or '[' or ']' or ',' or '&' or '*' or '!' or '|' or '>' or '\'' or '"' or '%' or '@' or '`')

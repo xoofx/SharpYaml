@@ -269,8 +269,12 @@ public sealed record YamlSerializerOptions
     public bool UnsafeAllowDeserializeFromTagTypeName { get; init; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether colons are allowed in plain scalar keys.
+    /// Gets or sets a value indicating whether colons not followed by whitespace are allowed in plain scalar keys.
     /// </summary>
+    /// <remarks>
+    /// Enabling this option affects mapping keys only. Scalar values and keys with a colon followed by whitespace or
+    /// at the end are still emitted with quotes.
+    /// </remarks>
     public bool UnsafeAllowColonInPlainScalarKeys { get; init; }
 
     /// <summary>
