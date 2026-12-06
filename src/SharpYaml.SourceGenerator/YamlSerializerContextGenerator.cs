@@ -925,7 +925,7 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
 
         builder.Append("    private ").Append(model.TypeName).AppendLine("(global::SharpYaml.YamlSerializerOptions options, bool isDefault) : base(options)");
         builder.AppendLine("    {");
-        builder.AppendLine("        _runtimeConverters = new RuntimeCustomConverterCache(options);");
+        builder.AppendLine("        _runtimeConverters = new RuntimeCustomConverterCache(Options);");
         builder.AppendLine("    }");
         builder.AppendLine();
         builder.AppendLine("    private RuntimeCustomConverterCache? _runtimeConverters;");
