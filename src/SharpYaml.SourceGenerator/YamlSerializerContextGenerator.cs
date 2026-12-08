@@ -112,6 +112,7 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
         public string? SourceName { get; set; }
         public bool? PreferPlainStyle { get; set; }
         public bool? PreferQuotedForAmbiguousScalars { get; set; }
+        public bool? AllowColonInPlainKeys { get; set; }
         public string? DiscriminatorStyle { get; set; }
         public string? TypeDiscriminatorPropertyName { get; set; }
         public string? UnknownDerivedTypeHandling { get; set; }
@@ -139,6 +140,7 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
             if (other.SourceName is not null) SourceName = other.SourceName;
             if (other.PreferPlainStyle.HasValue) PreferPlainStyle = other.PreferPlainStyle;
             if (other.PreferQuotedForAmbiguousScalars.HasValue) PreferQuotedForAmbiguousScalars = other.PreferQuotedForAmbiguousScalars;
+            if (other.AllowColonInPlainKeys.HasValue) AllowColonInPlainKeys = other.AllowColonInPlainKeys;
             if (!string.IsNullOrEmpty(other.DiscriminatorStyle)) DiscriminatorStyle = other.DiscriminatorStyle;
             if (other.TypeDiscriminatorPropertyName is not null) TypeDiscriminatorPropertyName = other.TypeDiscriminatorPropertyName;
             if (!string.IsNullOrEmpty(other.UnknownDerivedTypeHandling)) UnknownDerivedTypeHandling = other.UnknownDerivedTypeHandling;
@@ -9256,6 +9258,9 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
                 case "PreferQuotedForAmbiguousScalars":
                     model.PreferQuotedForAmbiguousScalars = argument.Value.Value as bool?;
                     break;
+                case "AllowColonInPlainKeys":
+                    model.AllowColonInPlainKeys = argument.Value.Value as bool?;
+                    break;
                 case "DiscriminatorStyle":
                     model.DiscriminatorStyle = NormalizeEnumName(argument.Value.ToCSharpString());
                     break;
@@ -9534,7 +9539,7 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
                 .AppendLine(",");
         }
 
-        if (options.PreferPlainStyle.HasValue || options.PreferQuotedForAmbiguousScalars.HasValue)
+        if (options.PreferPlainStyle.HasValue || options.PreferQuotedForAmbiguousScalars.HasValue || options.AllowColonInPlainKeys.HasValue)
         {
             builder.AppendLine("            ScalarStylePreferences = new global::SharpYaml.YamlScalarStylePreferences");
             builder.AppendLine("            {");
@@ -9549,6 +9554,13 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
             {
                 builder.Append("                PreferQuotedForAmbiguousScalars = ")
                     .Append(options.PreferQuotedForAmbiguousScalars.Value ? "true" : "false")
+                    .AppendLine(",");
+            }
+
+            if (options.AllowColonInPlainKeys.HasValue)
+            {
+                builder.Append("                AllowColonInPlainKeys = ")
+                    .Append(options.AllowColonInPlainKeys.Value ? "true" : "false")
                     .AppendLine(",");
             }
 

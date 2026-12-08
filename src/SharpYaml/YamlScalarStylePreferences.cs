@@ -22,6 +22,19 @@ public sealed class YamlScalarStylePreferences
     public bool PreferQuotedForAmbiguousScalars { get; init; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether a colon lets a mapping key stay plain, as in <c>group:name: value</c>,
+    /// when each of its colons is followed by a character other than whitespace.
+    /// </summary>
+    /// <remarks>
+    /// YAML 1.2 reads such a key as plain text. The default, <see langword="false"/>, quotes every key that contains a
+    /// colon. The option only lifts the colon rule for keys written with
+    /// <see cref="Serialization.YamlWriter.WritePropertyName(string)"/>: a key with a colon at its end or before
+    /// whitespace, or with another character that needs quotes, is still quoted, and explicit <c>?</c> keys and
+    /// values are written as before.
+    /// </remarks>
+    public bool AllowColonInPlainKeys { get; init; }
+
+    /// <summary>
     /// Gets or sets the scalar style used for multiline string values written via
     /// <see cref="Serialization.YamlWriter.WriteString(string?)"/> (the default path for every <see cref="string"/>
     /// property/field during normal serialization).

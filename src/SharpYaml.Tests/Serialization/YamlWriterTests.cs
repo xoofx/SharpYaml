@@ -47,6 +47,147 @@ public sealed class YamlWriterTests
     }
 
     [TestMethod]
+    [DataRow(false, "\"group:name\": value")]
+    [DataRow(true, "group:name: value")]
+    public void PropertyName_WithColon_RespectsOptionAndRoundTrips(bool allowColon, string expectedYaml)
+    {
+        var options = ColonKeyOptions(allowColon);
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartMapping();
+        writer.WritePropertyName("group:name");
+        writer.WriteScalar("value");
+        writer.WriteEndMapping();
+
+        var yaml = buffer.ToString();
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual(expectedYaml, yaml);
+        Assert.AreEqual("value", result!["group:name"]);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void PropertyName_WithColonFollowedByWhitespace_IsAlwaysQuoted(bool allowColon)
+    {
+        var options = ColonKeyOptions(allowColon);
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartMapping();
+        writer.WritePropertyName("group: name");
+        writer.WriteScalar("value");
+        writer.WriteEndMapping();
+
+        var yaml = buffer.ToString();
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual("\"group: name\": value", yaml);
+        Assert.AreEqual("value", result!["group: name"]);
+    }
+
+    [TestMethod]
+    public void PropertyName_WithTrailingColon_IsAlwaysQuotedAndRoundTrips()
+    {
+        var options = ColonKeyOptions(allowColon: true);
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartMapping();
+        writer.WritePropertyName("group:");
+        writer.WriteScalar("value");
+        writer.WriteEndMapping();
+
+        var yaml = buffer.ToString();
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual("\"group:\": value", yaml);
+        Assert.AreEqual("value", result!["group:"]);
+    }
+
+    [TestMethod]
+    [DataRow(false, "group:name")]
+    [DataRow(false, "group: name")]
+    [DataRow(true, "group:name")]
+    [DataRow(true, "group: name")]
+    public void ScalarValue_WithColon_IsAlwaysQuoted(bool allowColon, string value)
+    {
+        var options = ColonKeyOptions(allowColon);
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartMapping();
+        writer.WritePropertyName("key");
+        writer.WriteScalar(value);
+        writer.WriteEndMapping();
+
+        var yaml = buffer.ToString();
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual($"key: \"{value}\"", yaml);
+        Assert.AreEqual(value, result!["key"]);
+    }
+
+    [TestMethod]
+    [DataRow(":a", ":a: v")]
+    [DataRow("a::b", "a::b: v")]
+    [DataRow("-:x", "-:x: v")]
+    [DataRow("?:x", "?:x: v")]
+    [DataRow("1:30", "1:30: v")]
+    [DataRow("http://example.org/a", "http://example.org/a: v")]
+    [DataRow("::", "\"::\": v")]
+    [DataRow("a:#b", "\"a:#b\": v")]
+    [DataRow("a:\u00A0b", "\"a:\u00A0b\": v")]
+    public void DictionaryKey_WithColon_IsPlainOnlyWhenItReadsBack(string key, string expectedYaml)
+    {
+        var options = ColonKeyOptions(allowColon: true);
+
+        var yaml = YamlSerializer.Serialize(new Dictionary<string, string> { [key] = "v" }, options);
+        var result = YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, options);
+
+        Assert.AreEqual(expectedYaml + "\n", yaml);
+        Assert.AreEqual("v", result![key]);
+    }
+
+    [TestMethod]
+    public void DictionaryKey_DateTimeAndTimeSpan_RoundTripPlain()
+    {
+        var options = ColonKeyOptions(allowColon: true);
+        var dates = new Dictionary<DateTime, int> { [new DateTime(2026, 12, 8, 10, 30, 0, DateTimeKind.Utc)] = 1 };
+        var times = new Dictionary<TimeSpan, int> { [new TimeSpan(1, 30, 0)] = 2 };
+
+        var datesYaml = YamlSerializer.Serialize(dates, options);
+        var timesYaml = YamlSerializer.Serialize(times, options);
+
+        Assert.AreEqual("2026-12-08T10:30:00.0000000Z: 1\n", datesYaml);
+        Assert.AreEqual("01:30:00: 2\n", timesYaml);
+        CollectionAssert.AreEquivalent(dates, YamlSerializer.Deserialize<Dictionary<DateTime, int>>(datesYaml, options));
+        CollectionAssert.AreEquivalent(times, YamlSerializer.Deserialize<Dictionary<TimeSpan, int>>(timesYaml, options));
+    }
+
+    [TestMethod]
+    [DataRow(false, "- \"group:name\": 1\n- \"group:name\": 2\n")]
+    [DataRow(true, "- group:name: 1\n- group:name: 2\n")]
+    public void MemberName_WithColon_RespectsOptionForEveryInstance(bool allowColon, string expectedYaml)
+    {
+        var options = ColonKeyOptions(allowColon);
+        var items = new List<ColonNamedMember> { new() { Value = 1 }, new() { Value = 2 } };
+
+        var yaml = YamlSerializer.Serialize(items, options);
+        var result = YamlSerializer.Deserialize<List<ColonNamedMember>>(yaml, options)!;
+
+        Assert.AreEqual(expectedYaml, yaml);
+        Assert.AreEqual(2, result[1].Value);
+    }
+
+    public sealed class ColonNamedMember
+    {
+        [YamlPropertyName("group:name")]
+        public int Value { get; set; }
+    }
+
+    private static YamlSerializerOptions ColonKeyOptions(bool allowColon)
+        => new() { ScalarStylePreferences = new YamlScalarStylePreferences { AllowColonInPlainKeys = allowColon } };
+
+    [TestMethod]
     public void RootScalars_ForNumbersAndSpecialFloats_AreEmittedPlain()
     {
         var writer = CreateWriter(new YamlSerializerOptions(), out var buffer);

@@ -1667,7 +1667,7 @@ public sealed class YamlWriter : YamlReaderWriterBase
         " $()+-./0123456789;<=?ABCDEFGHIJKLMNOPQRSTUVWXYZ\\^_abcdefghijklmnopqrstuvwxyz~");
 #endif
 
-    private static bool IsPlainSafe(ReadOnlySpan<char> value, bool isKey)
+    private bool IsPlainSafe(ReadOnlySpan<char> value, bool isKey)
     {
         // Keep it conservative: if in doubt, quote.
         if (value.Length == 0)
@@ -1723,7 +1723,20 @@ public sealed class YamlWriter : YamlReaderWriterBase
             {
                 return false;
             }
-            if (c is ':' or '#' or '{' or '}' or '[' or ']' or ',' or '&' or '*' or '!' or '|' or '>' or '\'' or '"' or '%' or '@' or '`')
+
+            // A colon before whitespace or at the end would end a plain key; any other colon is text in YAML 1.2.
+            if (c is ':')
+            {
+                if (!isKey
+                    || !Options.ScalarStylePreferences.AllowColonInPlainKeys
+                    || i + 1 == value.Length
+                    || char.IsWhiteSpace(value[i + 1]))
+                {
+                    return false;
+                }
+            }
+
+            if (c is '#' or '{' or '}' or '[' or ']' or ',' or '&' or '*' or '!' or '|' or '>' or '\'' or '"' or '%' or '@' or '`')
             {
                 return false;
             }

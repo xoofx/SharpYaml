@@ -957,6 +957,12 @@ internal partial class TestYamlSerializerContextWithSchema : YamlSerializerConte
 {
 }
 
+[YamlSourceGenerationOptions(AllowColonInPlainKeys = true)]
+[YamlSerializable(typeof(Dictionary<string, string>))]
+internal partial class TestYamlSerializerContextWithColonKeys : YamlSerializerContext
+{
+}
+
 [YamlSourceGenerationOptions(
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [YamlSerializable(typeof(GeneratedWithDefaultOptions))]
@@ -1887,6 +1893,19 @@ public class YamlSerializerSourceGenerationTests
         Assert.IsNotNull(person);
         Assert.AreEqual("Ada", person.FirstName);
         Assert.AreEqual(37, person.Age);
+    }
+
+    [TestMethod]
+    public void GeneratedContextDefaultAppliesAllowColonInPlainKeys()
+    {
+        var context = TestYamlSerializerContextWithColonKeys.Default;
+        var value = new Dictionary<string, string> { ["group:name"] = "value", ["group: name"] = "other" };
+
+        var yaml = YamlSerializer.Serialize(value, context);
+
+        Assert.IsTrue(context.Options.ScalarStylePreferences.AllowColonInPlainKeys);
+        Assert.AreEqual("group:name: value\n\"group: name\": other\n", yaml);
+        CollectionAssert.AreEquivalent(value, YamlSerializer.Deserialize<Dictionary<string, string>>(yaml, context));
     }
 
     [TestMethod]
