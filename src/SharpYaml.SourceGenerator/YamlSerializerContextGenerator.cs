@@ -915,8 +915,6 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
         EmitSourceGenerationConverterFields(builder, model.SourceGenerationOptions);
         EmitRuntimeCustomConverterHelpers(builder, model.SourceGenerationOptions, runtimeCustomConverterTypes);
         builder.AppendLine();
-        builder.Append("    public static ").Append(model.TypeName).AppendLine(" Default { get; } = new(CreateDefaultOptions(), isDefault: true);");
-        builder.AppendLine();
         if (!model.ContextSymbol.InstanceConstructors.Any(static ctor => ctor.Parameters.Length == 0 && !ctor.IsImplicitlyDeclared))
         {
             builder.Append("    public ").Append(model.TypeName).AppendLine("() : base() { }");
@@ -957,6 +955,10 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
             builder.Append("            [typeof(").Append(serializableType).Append(")] = ").Append(index).AppendLine(",");
         }
         builder.AppendLine("        }.ToFrozenDictionary();");
+        builder.AppendLine();
+        // Static fields initialize in declaration order: Default comes after the tables because its constructor runs
+        // the converter factories of its options, which may ask this context for type metadata.
+        builder.Append("    public static ").Append(model.TypeName).AppendLine(" Default { get; } = new(CreateDefaultOptions(), isDefault: true);");
         builder.AppendLine();
         builder.AppendLine("    public override global::SharpYaml.YamlTypeInfo? GetTypeInfo(global::System.Type type, global::SharpYaml.YamlSerializerOptions options)");
         builder.AppendLine("    {");
