@@ -396,6 +396,18 @@ public sealed class YamlReader : YamlReaderWriterBase
     public string? Tag => _state.Tag;
 
     /// <summary>
+    /// Gets whether the current scalar is the merge key <c>&lt;&lt;</c>: a plain <c>&lt;&lt;</c> without a tag, or a
+    /// <c>&lt;&lt;</c> with the tag <c>tag:yaml.org,2002:merge</c> (<c>!!merge</c>) in any style.
+    /// </summary>
+    /// <remarks>
+    /// A quoted <c>'&lt;&lt;'</c>, or a <c>&lt;&lt;</c> with another tag such as <c>!!str</c>, is the text <c>&lt;&lt;</c>.
+    /// Whether merge keys are expanded at all depends on <see cref="YamlSerializerOptions.Schema"/>.
+    /// </remarks>
+    public bool IsMergeKey
+        => string.Equals(ScalarValue, "<<", StringComparison.Ordinal)
+            && (Tag is { } tag ? string.Equals(tag, Schemas.ExtendedSchema.MergeLongTag, StringComparison.Ordinal) : ScalarStyle == ScalarStyle.Plain);
+
+    /// <summary>
     /// Gets the current YAML anchor (when present) for the current token.
     /// </summary>
     public string? Anchor => _state.Anchor;
@@ -616,9 +628,9 @@ public sealed class YamlReader : YamlReaderWriterBase
             }
 
             var mergeKey = ScalarValue ?? string.Empty;
-            var mergeKeyIsPlain = ScalarStyle == ScalarStyle.Plain;
+            var mergeKeyIsMerge = IsMergeKey;
             Read();
-            if (mergeKeyIsPlain && string.Equals(mergeKey, "<<", StringComparison.Ordinal))
+            if (mergeKeyIsMerge)
             {
                 foreach (var nestedKey in ReadMergeKeys(mergeEnabled: true, explicitKeys))
                 {
@@ -984,7 +996,7 @@ public sealed class YamlReader : YamlReaderWriterBase
                         WriteBufferedNode(reader, writer, keyComparer, discriminatorPropertyName, isRootMapping: false, ref discriminatorValue);
                         writer.WriteEndMappingKey();
                     }
-                    else if (reader.ScalarStyle == ScalarStyle.Plain && string.Equals(key, "<<", StringComparison.Ordinal))
+                    else if (reader.IsMergeKey)
                     {
                         // A plain << is a merge key: WritePropertyName would quote it into the text <<.
                         writer.WriteMergeKey();

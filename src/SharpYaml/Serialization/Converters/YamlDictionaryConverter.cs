@@ -239,11 +239,10 @@ internal static class YamlDictionaryConverterHelper
             }
 
             var key = reader.ScalarValue ?? string.Empty;
-
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (mergeEnabled && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (mergeEnabled && keyIsMerge)
             {
                 if (keysInDictionary)
                 {

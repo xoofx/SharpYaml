@@ -257,10 +257,10 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T?>
             var keyStart = reader.Start;
             var keyEnd = reader.End;
             var key = reader.ScalarValue ?? string.Empty;
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (mergeEnabled && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (mergeEnabled && keyIsMerge)
             {
                 explicitKeys ??= CreateExplicitKeys(reader, contract, seenBits, seenMore, unmatchedKey);
                 ReadAndApplyMergeToInstance(reader, instance, contract, explicitKeys, requiredSeen);
@@ -477,10 +477,10 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T?>
             var keyStart = reader.Start;
             var keyEnd = reader.End;
             var key = reader.ScalarValue ?? string.Empty;
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (mergeEnabled && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (mergeEnabled && keyIsMerge)
             {
                 explicitKeys ??= CreateExplicitKeys(reader, contract, seenBits, seenMore, unmatchedKey);
                 ReadAndApplyMergeToPopulatedInstance(reader, instance, contract, explicitKeys, requiredSeen);
@@ -651,10 +651,10 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T?>
             var keyStart = reader.Start;
             var keyEnd = reader.End;
             var key = reader.ScalarValue ?? string.Empty;
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (mergeEnabled && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (mergeEnabled && keyIsMerge)
             {
                 ReadAndApplyMergeToConstructorBuffers(reader, contract, constructor, args, paramSeen, memberValues, extensionEntries, explicitKeys!, requiredSeen);
                 continue;
@@ -985,10 +985,10 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T?>
             var keyStart = reader.Start;
             var keyEnd = reader.End;
             var key = reader.ScalarValue ?? string.Empty;
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (IsMergeKeyEnabled(reader.Options) && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (IsMergeKeyEnabled(reader.Options) && keyIsMerge)
             {
                 ReadAndApplyMergeToInstance(reader, instance, contract, explicitKeys, requiredSeen);
                 continue;
@@ -1090,10 +1090,10 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T?>
             var keyStart = reader.Start;
             var keyEnd = reader.End;
             var key = reader.ScalarValue ?? string.Empty;
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (IsMergeKeyEnabled(reader.Options) && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (IsMergeKeyEnabled(reader.Options) && keyIsMerge)
             {
                 ReadAndApplyMergeToPopulatedInstance(reader, instance, contract, explicitKeys, requiredSeen);
                 continue;
@@ -1377,10 +1377,10 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T?>
             var keyStart = reader.Start;
             var keyEnd = reader.End;
             var key = reader.ScalarValue ?? string.Empty;
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (IsMergeKeyEnabled(reader.Options) && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (IsMergeKeyEnabled(reader.Options) && keyIsMerge)
             {
                 ReadAndApplyMergeToConstructorBuffers(reader, contract, constructor, args, paramSeen, memberValues, extensionEntries, explicitKeys, requiredSeen);
                 continue;
