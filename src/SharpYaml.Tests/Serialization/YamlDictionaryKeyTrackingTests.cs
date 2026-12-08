@@ -259,6 +259,24 @@ public sealed class YamlDictionaryKeyTrackingTests
 
         CollectionAssert.AreEquivalent(source, back, yaml);
     }
+
+    [TestMethod]
+    [DynamicData(nameof(Modes))]
+    public void QuotedMergeKeyBindsToAMemberNamedLessThanLessThan(bool generated)
+    {
+        var holder = Deserialize<MergeKeyTextHolder>("'<<': v\nA: 1\n", options: null, generated)!;
+        Assert.AreEqual("v", holder.Text);
+        Assert.AreEqual(1, holder.A);
+
+        var created = Deserialize<MergeKeyTextCreated>("\"<<\": v\nA: 1\n", options: null, generated)!;
+        Assert.AreEqual("v", created.Text);
+        Assert.AreEqual(1, created.A);
+
+        var yaml = generated
+            ? YamlSerializer.Serialize(new MergeKeyTextHolder { Text = "v", A = 1 }, DictionaryKeyTrackingContext.Default)
+            : YamlSerializer.Serialize(new MergeKeyTextHolder { Text = "v", A = 1 });
+        Assert.AreEqual("\"<<\": v\nA: 1\n", yaml);
+    }
 }
 
 public sealed class DictionaryKeyTrackingHolder
@@ -266,10 +284,34 @@ public sealed class DictionaryKeyTrackingHolder
     public Dictionary<string, int> Map { get; set; } = new() { ["a"] = 1, ["b"] = 2 };
 }
 
+public sealed class MergeKeyTextHolder
+{
+    [YamlPropertyName("<<")]
+    public string? Text { get; set; }
+
+    public int A { get; set; }
+}
+
+public sealed class MergeKeyTextCreated
+{
+    public MergeKeyTextCreated(string? text, int a)
+    {
+        Text = text;
+        A = a;
+    }
+
+    [YamlPropertyName("<<")]
+    public string? Text { get; }
+
+    public int A { get; }
+}
+
 [YamlSerializable(typeof(Dictionary<string, int>))]
 [YamlSerializable(typeof(Dictionary<string, string>))]
 [YamlSerializable(typeof(List<Dictionary<string, int>>))]
 [YamlSerializable(typeof(DictionaryKeyTrackingHolder))]
+[YamlSerializable(typeof(MergeKeyTextHolder))]
+[YamlSerializable(typeof(MergeKeyTextCreated))]
 [YamlSerializable(typeof(object))]
 [YamlSerializable(typeof(Dictionary<string, object>))]
 internal partial class DictionaryKeyTrackingContext : YamlSerializerContext
