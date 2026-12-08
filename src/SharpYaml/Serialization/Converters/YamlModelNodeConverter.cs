@@ -223,6 +223,11 @@ internal sealed class YamlModelNodeConverter : YamlConverter
                     {
                         writer.WriteComplexKey(pair.Key, Instance);
                     }
+                    else if (keyValue.Style is ScalarStyle.Plain or ScalarStyle.Any && string.Equals(keyValue.Value, "<<", StringComparison.Ordinal))
+                    {
+                        // A plain << is a merge key: WritePropertyName would quote it into the text <<.
+                        writer.WriteMergeKey();
+                    }
                     else
                     {
                         writer.WritePropertyName(keyValue.Value);

@@ -109,6 +109,7 @@ var options = new YamlSerializerOptions
 
 SharpYaml supports the YAML 1.1 merge key (`<<`) as an extension when deserializing into .NET objects and dictionaries.
 This behavior is enabled for [`YamlSchemaKind.Core`](xref:SharpYaml.YamlSchemaKind.Core) and [`YamlSchemaKind.Extended`](xref:SharpYaml.YamlSchemaKind.Extended) (it is ignored for [`YamlSchemaKind.Json`](xref:SharpYaml.YamlSchemaKind.Json) and [`YamlSchemaKind.Failsafe`](xref:SharpYaml.YamlSchemaKind.Failsafe) schemas).
+Only a plain `<<` key is a merge key: a quoted `'<<'` or `"<<"` key is the text `<<`, and the serializer writes a `<<` key quoted so that it reads back as that text.
 
 ## Notes
 

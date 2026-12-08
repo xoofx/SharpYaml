@@ -222,6 +222,61 @@ public sealed class YamlDictionaryKeyTrackingTests
             Assert.AreEqual(i * 2, list[i]["shared"]);
         }
     }
+
+    [TestMethod]
+    [DynamicData(nameof(Modes))]
+    public void QuotedMergeKeyIsAnOrdinaryKey(bool generated)
+    {
+        // Only a plain << is a merge key: '<<' and "<<" are the text <<.
+        foreach (var key in new[] { "'<<'", "\"<<\"" })
+        {
+            var dictionary = Deserialize<Dictionary<string, string>>($"{key}: v\na: 1\n", options: null, generated)!;
+            Assert.AreEqual("v", dictionary["<<"], key);
+            Assert.AreEqual("1", dictionary["a"], key);
+
+            var objects = Deserialize<Dictionary<string, object>>($"{key}: v\n", options: null, generated)!;
+            Assert.AreEqual("v", objects["<<"], key);
+
+            var member = Deserialize<DictionaryKeyTrackingHolder>($"Map:\n  {key}: 5\n", options: null, generated)!;
+            Assert.AreEqual(5, member.Map["<<"], key);
+
+            var holder = Deserialize<DictionaryKeyTrackingHolder>($"{key}: v\nMap: {{c: 3}}\n", options: null, generated)!;
+            Assert.AreEqual(3, holder.Map["c"], key);
+
+            var merged = Deserialize<DictionaryKeyTrackingHolder>($"<<: {{{key}: v, Map: {{c: 3}}}}\n", options: null, generated)!;
+            Assert.AreEqual(3, merged.Map["c"], key);
+        }
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Modes))]
+    public void KeyThatIsTheTextOfTheMergeKeyRoundTrips(bool generated)
+    {
+        var source = new Dictionary<string, string> { ["<<"] = "v", ["a"] = "b" };
+
+        var yaml = generated ? YamlSerializer.Serialize(source, DictionaryKeyTrackingContext.Default) : YamlSerializer.Serialize(source);
+        var back = Deserialize<Dictionary<string, string>>(yaml, options: null, generated)!;
+
+        CollectionAssert.AreEquivalent(source, back, yaml);
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Modes))]
+    public void QuotedMergeKeyBindsToAMemberNamedLessThanLessThan(bool generated)
+    {
+        var holder = Deserialize<MergeKeyTextHolder>("'<<': v\nA: 1\n", options: null, generated)!;
+        Assert.AreEqual("v", holder.Text);
+        Assert.AreEqual(1, holder.A);
+
+        var created = Deserialize<MergeKeyTextCreated>("\"<<\": v\nA: 1\n", options: null, generated)!;
+        Assert.AreEqual("v", created.Text);
+        Assert.AreEqual(1, created.A);
+
+        var yaml = generated
+            ? YamlSerializer.Serialize(new MergeKeyTextHolder { Text = "v", A = 1 }, DictionaryKeyTrackingContext.Default)
+            : YamlSerializer.Serialize(new MergeKeyTextHolder { Text = "v", A = 1 });
+        Assert.AreEqual("\"<<\": v\nA: 1\n", yaml);
+    }
 }
 
 public sealed class DictionaryKeyTrackingHolder
@@ -229,10 +284,34 @@ public sealed class DictionaryKeyTrackingHolder
     public Dictionary<string, int> Map { get; set; } = new() { ["a"] = 1, ["b"] = 2 };
 }
 
+public sealed class MergeKeyTextHolder
+{
+    [YamlPropertyName("<<")]
+    public string? Text { get; set; }
+
+    public int A { get; set; }
+}
+
+public sealed class MergeKeyTextCreated
+{
+    public MergeKeyTextCreated(string? text, int a)
+    {
+        Text = text;
+        A = a;
+    }
+
+    [YamlPropertyName("<<")]
+    public string? Text { get; }
+
+    public int A { get; }
+}
+
 [YamlSerializable(typeof(Dictionary<string, int>))]
 [YamlSerializable(typeof(Dictionary<string, string>))]
 [YamlSerializable(typeof(List<Dictionary<string, int>>))]
 [YamlSerializable(typeof(DictionaryKeyTrackingHolder))]
+[YamlSerializable(typeof(MergeKeyTextHolder))]
+[YamlSerializable(typeof(MergeKeyTextCreated))]
 [YamlSerializable(typeof(object))]
 [YamlSerializable(typeof(Dictionary<string, object>))]
 internal partial class DictionaryKeyTrackingContext : YamlSerializerContext
