@@ -163,6 +163,27 @@ public sealed class YamlWriterTests
         CollectionAssert.AreEquivalent(times, YamlSerializer.Deserialize<Dictionary<TimeSpan, int>>(timesYaml, options));
     }
 
+    [TestMethod]
+    [DataRow(false, "- \"group:name\": 1\n- \"group:name\": 2\n")]
+    [DataRow(true, "- group:name: 1\n- group:name: 2\n")]
+    public void MemberName_WithColon_RespectsOptionForEveryInstance(bool allowColon, string expectedYaml)
+    {
+        var options = ColonKeyOptions(allowColon);
+        var items = new List<ColonNamedMember> { new() { Value = 1 }, new() { Value = 2 } };
+
+        var yaml = YamlSerializer.Serialize(items, options);
+        var result = YamlSerializer.Deserialize<List<ColonNamedMember>>(yaml, options)!;
+
+        Assert.AreEqual(expectedYaml, yaml);
+        Assert.AreEqual(2, result[1].Value);
+    }
+
+    public sealed class ColonNamedMember
+    {
+        [YamlPropertyName("group:name")]
+        public int Value { get; set; }
+    }
+
     private static YamlSerializerOptions ColonKeyOptions(bool allowColon)
         => new() { ScalarStylePreferences = new YamlScalarStylePreferences { AllowColonInPlainKeys = allowColon } };
 

@@ -196,8 +196,8 @@ style, including CR and CRLF line endings, fall back to double quotes and escape
 By default, a mapping key that contains a colon is written quoted (`"group:name": value`). Set
 [`YamlScalarStylePreferences.AllowColonInPlainKeys`](xref:SharpYaml.YamlScalarStylePreferences.AllowColonInPlainKeys)
 (or `AllowColonInPlainKeys` on [`YamlSourceGenerationOptionsAttribute`](xref:SharpYaml.Serialization.YamlSourceGenerationOptionsAttribute))
-to write such a key plain when YAML reads it back as the same text, that is when each colon is followed by a character
-other than whitespace:
+to let a colon stay in a plain key when YAML reads it back as the same text, that is when each colon is followed by a
+character other than whitespace:
 
 ```yaml
 group:name: value
@@ -205,7 +205,8 @@ group:name: value
 "group:": value
 ```
 
-Values that contain a colon are still quoted.
+A key that needs quotes for another reason, such as `a:#b`, is still quoted, and so are values that contain a colon.
+Explicit `?` keys are written as before.
 
 ## Object creation handling
 
