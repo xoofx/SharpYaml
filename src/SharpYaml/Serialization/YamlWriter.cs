@@ -339,6 +339,18 @@ public sealed class YamlWriter : YamlReaderWriterBase
     public void WritePropertyName(string name)
     {
         ArgumentGuard.ThrowIfNull(name);
+        WritePropertyNameCore(name, isMergeKey: false);
+    }
+
+    /// <summary>
+    /// Writes the merge key <c>&lt;&lt;</c> as a plain scalar, which <see cref="WritePropertyName"/> quotes so that it
+    /// reads back as the text <c>&lt;&lt;</c>: for the paths that write again a merge key they read.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The writer is not positioned within a mapping key.</exception>
+    internal void WriteMergeKey() => WritePropertyNameCore("<<", isMergeKey: true);
+
+    private void WritePropertyNameCore(string name, bool isMergeKey)
+    {
         if (_depth == 0 || _frames[_depth - 1].Kind != ContainerKind.Mapping)
         {
             throw new InvalidOperationException("Property names can only be written inside a mapping.");
@@ -362,7 +374,15 @@ public sealed class YamlWriter : YamlReaderWriterBase
         {
             WriteIndent();
         }
-        WritePropertyNameText(name);
+        if (isMergeKey)
+        {
+            Write(name.AsSpan());
+        }
+        else
+        {
+            WritePropertyNameText(name);
+        }
+
         Write(':');
 
         frame.HasContent = true;

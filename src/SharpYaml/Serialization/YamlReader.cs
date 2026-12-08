@@ -984,6 +984,11 @@ public sealed class YamlReader : YamlReaderWriterBase
                         WriteBufferedNode(reader, writer, keyComparer, discriminatorPropertyName, isRootMapping: false, ref discriminatorValue);
                         writer.WriteEndMappingKey();
                     }
+                    else if (reader.ScalarStyle == ScalarStyle.Plain && string.Equals(key, "<<", StringComparison.Ordinal))
+                    {
+                        // A plain << is a merge key: WritePropertyName would quote it into the text <<.
+                        writer.WriteMergeKey();
+                    }
                     else
                     {
                         writer.WritePropertyName(key!);

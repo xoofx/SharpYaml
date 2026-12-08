@@ -54,6 +54,27 @@ public sealed class Yaml122BufferingTests
     }
 
     [TestMethod]
+    public void BufferingKeepsAPlainMergeKeyPlainAndAQuotedOneQuoted()
+    {
+        var reader = YamlReader.Create("<<: {a: 1}\n'<<': v\n");
+        Assert.IsTrue(reader.Read());
+        var buffered = YamlReader.BufferCurrentNodeToString(reader);
+        var values = YamlSerializer.Deserialize<Dictionary<string, string>>(buffered)!;
+        Assert.AreEqual("1", values["a"], buffered);
+        Assert.AreEqual("v", values["<<"], buffered);
+    }
+
+    [TestMethod]
+    public void ModelWritingKeepsAPlainMergeKeyPlainAndAQuotedOneQuoted()
+    {
+        var model = YamlSerializer.Deserialize<SharpYaml.Model.YamlNode>("<<: {a: 1}\n'<<': v\n")!;
+        var roundTrip = YamlSerializer.Serialize(model);
+        var values = YamlSerializer.Deserialize<Dictionary<string, string>>(roundTrip)!;
+        Assert.AreEqual("1", values["a"], roundTrip);
+        Assert.AreEqual("v", values["<<"], roundTrip);
+    }
+
+    [TestMethod]
     [DataRow("&key $type: dog\nName: Rex")]
     [DataRow("!!str $type: dog\nName: Rex")]
     public void BufferingFindsDiscriminatorOnKeysWithProperties(string yaml)
