@@ -227,8 +227,8 @@ public sealed class YamlDictionaryKeyTrackingTests
     [DynamicData(nameof(Modes))]
     public void QuotedMergeKeyIsAnOrdinaryKey(bool generated)
     {
-        // Only a plain << is a merge key: '<<' and "<<" are the text <<.
-        foreach (var key in new[] { "'<<'", "\"<<\"" })
+        // Only a plain << without a tag is a merge key: '<<', "<<" and a << tagged as a string are the text <<.
+        foreach (var key in new[] { "'<<'", "\"<<\"", "!!str <<", "!<tag:yaml.org,2002:str> <<" })
         {
             var dictionary = Deserialize<Dictionary<string, string>>($"{key}: v\na: 1\n", options: null, generated)!;
             Assert.AreEqual("v", dictionary["<<"], key);
@@ -245,6 +245,41 @@ public sealed class YamlDictionaryKeyTrackingTests
 
             var merged = Deserialize<DictionaryKeyTrackingHolder>($"<<: {{{key}: v, Map: {{c: 3}}}}\n", options: null, generated)!;
             Assert.AreEqual(3, merged.Map["c"], key);
+
+            var text = Deserialize<MergeKeyTextHolder>($"{key}: v\nA: 1\n", options: null, generated)!;
+            Assert.AreEqual("v", text.Text, key);
+
+            var untyped = (System.Collections.IDictionary)Deserialize<object>($"{key}: v\n", options: null, generated)!;
+            Assert.AreEqual("v", untyped["<<"], key);
+        }
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Modes))]
+    public void MergeTaggedKeyIsAMergeKeyInAnyStyle(bool generated)
+    {
+        // The !!merge tag makes the key a merge key, whatever its style.
+        foreach (var key in new[] { "!!merge <<", "!!merge '<<'", "!<tag:yaml.org,2002:merge> \"<<\"" })
+        {
+            var dictionary = Deserialize<Dictionary<string, string>>($"{key}: {{a: x}}\nb: y\n", options: null, generated)!;
+            Assert.AreEqual("x", dictionary["a"], key);
+            Assert.AreEqual("y", dictionary["b"], key);
+            Assert.IsFalse(dictionary.ContainsKey("<<"), key);
+
+            var holder = Deserialize<MergeKeyTextHolder>($"{key}: {{A: 2}}\n", options: null, generated)!;
+            Assert.AreEqual(2, holder.A, key);
+            Assert.IsNull(holder.Text, key);
+
+            var created = Deserialize<MergeKeyTextCreated>($"{key}: {{A: 2}}\n\"<<\": t\n", options: null, generated)!;
+            Assert.AreEqual(2, created.A, key);
+            Assert.AreEqual("t", created.Text, key);
+
+            var nested = Deserialize<DictionaryKeyTrackingHolder>($"<<: {{{key}: {{Map: {{c: 3}}}}}}\n", options: null, generated)!;
+            Assert.AreEqual(3, nested.Map["c"], key);
+
+            var untyped = (System.Collections.IDictionary)Deserialize<object>($"{key}: {{a: x}}\n", options: null, generated)!;
+            Assert.AreEqual("x", untyped["a"], key);
+            Assert.IsFalse(untyped.Contains("<<"), key);
         }
     }
 

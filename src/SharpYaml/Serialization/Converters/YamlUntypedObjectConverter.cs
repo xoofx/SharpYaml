@@ -132,7 +132,7 @@ internal sealed class YamlUntypedObjectConverter : YamlConverter
             if (reader.TokenType == YamlTokenType.Scalar)
             {
                 key = reader.ScalarValue ?? string.Empty;
-                var isMerge = mergeEnabled && (string)key == "<<" && reader.ScalarStyle == ScalarStyle.Plain;
+                var isMerge = mergeEnabled && reader.IsMergeKey;
                 reader.Read();
                 if (isMerge)
                 {

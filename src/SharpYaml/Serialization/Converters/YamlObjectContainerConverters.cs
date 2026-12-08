@@ -71,11 +71,10 @@ internal sealed class YamlDictionaryObjectConverter : YamlConverter<Dictionary<s
             }
 
             var key = reader.ScalarValue ?? string.Empty;
-
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (mergeEnabled && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (mergeEnabled && keyIsMerge)
             {
                 if (keysInDictionary)
                 {
@@ -264,11 +263,10 @@ internal sealed class YamlDictionaryObjectConverter : YamlConverter<Dictionary<s
             }
 
             var key = reader.ScalarValue ?? string.Empty;
-
-            var keyIsPlain = reader.ScalarStyle == ScalarStyle.Plain;
+            var keyIsMerge = reader.IsMergeKey;
             reader.Read();
 
-            if (mergeEnabled && string.Equals(key, "<<", StringComparison.Ordinal) && keyIsPlain)
+            if (mergeEnabled && keyIsMerge)
             {
                 if (options.InvalidValueHandling != YamlInvalidValueHandling.FailFast)
                 {
