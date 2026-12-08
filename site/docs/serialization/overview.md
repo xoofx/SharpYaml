@@ -191,6 +191,22 @@ not turn newlines in the CLR string into spaces. Characters that cannot safely u
 style, including CR and CRLF line endings, fall back to double quotes and escapes. See
 [requesting a scalar style](converters.md#requesting-a-scalar-style) for the full fallback rules.
 
+### Keys with colons
+
+By default, a mapping key that contains a colon is written quoted (`"group:name": value`). Set
+[`YamlScalarStylePreferences.AllowColonInPlainKeys`](xref:SharpYaml.YamlScalarStylePreferences.AllowColonInPlainKeys)
+(or `AllowColonInPlainKeys` on [`YamlSourceGenerationOptionsAttribute`](xref:SharpYaml.Serialization.YamlSourceGenerationOptionsAttribute))
+to write such a key plain when YAML reads it back as the same text, that is when each colon is followed by a character
+other than whitespace:
+
+```yaml
+group:name: value
+"group: name": value
+"group:": value
+```
+
+Values that contain a colon are still quoted.
+
 ## Object creation handling
 
 SharpYaml follows the same default as `System.Text.Json`: member values are replaced unless you opt into population.

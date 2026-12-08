@@ -1,4 +1,4 @@
-﻿// // Copyright (c) Alexandre Mutel. All rights reserved.
+// // Copyright (c) Alexandre Mutel. All rights reserved.
 // // Licensed under the MIT license.
 // // See LICENSE.txt file in the project root for full license information.
 
@@ -267,15 +267,6 @@ public sealed record YamlSerializerOptions
     /// Enabling this option allows tag-based type name activation and should only be used with trusted YAML input.
     /// </remarks>
     public bool UnsafeAllowDeserializeFromTagTypeName { get; init; }
-
-    /// <summary>
-    /// Gets or sets a value indicating whether colons not followed by whitespace are allowed in plain scalar keys.
-    /// </summary>
-    /// <remarks>
-    /// Enabling this option affects mapping keys only. Scalar values and keys with a colon followed by whitespace or
-    /// at the end are still emitted with quotes.
-    /// </remarks>
-    public bool UnsafeAllowColonInPlainScalarKeys { get; init; }
 
     /// <summary>
     /// Gets scalar style preferences for serialization.

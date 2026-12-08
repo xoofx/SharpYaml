@@ -1,4 +1,4 @@
-﻿// // Copyright (c) Alexandre Mutel. All rights reserved.
+// // Copyright (c) Alexandre Mutel. All rights reserved.
 // // Licensed under the MIT license.
 // // See LICENSE.txt file in the project root for full license information.
 
@@ -1724,10 +1724,11 @@ public sealed class YamlWriter : YamlReaderWriterBase
                 return false;
             }
 
+            // A colon before whitespace or at the end would end a plain key; any other colon is text in YAML 1.2.
             if (c is ':')
             {
                 if (!isKey
-                    || !Options.UnsafeAllowColonInPlainScalarKeys
+                    || !Options.ScalarStylePreferences.AllowColonInPlainKeys
                     || i + 1 == value.Length
                     || char.IsWhiteSpace(value[i + 1]))
                 {

@@ -133,6 +133,13 @@ public sealed class YamlSourceGenerationOptionsAttribute : YamlAttribute
     public bool PreferQuotedForAmbiguousScalars { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether a mapping key whose colons are each followed by a character other than
+    /// whitespace is written plain rather than quoted.
+    /// </summary>
+    /// <seealso cref="YamlScalarStylePreferences.AllowColonInPlainKeys"/>
+    public bool AllowColonInPlainKeys { get; set; }
+
+    /// <summary>
     /// Gets or sets how type discriminators are represented during polymorphic serialization.
     /// </summary>
     public YamlTypeDiscriminatorStyle DiscriminatorStyle { get; set; }
