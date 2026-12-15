@@ -700,14 +700,28 @@ public sealed class YamlWriter : YamlReaderWriterBase
     }
 
     /// <summary>
-    /// Writes a character scalar value.
+    /// Writes a character scalar value, quoting it like <see cref="WriteString(string?)"/> when it would otherwise
+    /// read back as a null or a number, such as <c>~</c> or <c>7</c>.
     /// </summary>
     /// <param name="value">The value to write.</param>
     public void WriteScalar(char value)
     {
         Span<char> span = stackalloc char[1];
         span[0] = value;
-        WriteScalar(span);
+        WriteValuePrefixForScalar();
+        WriteNodeProperties(writeLeadingSpace: false, writeTrailingSpace: true);
+        if (ShouldQuoteAmbiguousScalar(span))
+        {
+            Write('"');
+            WriteEscaped(span);
+            Write('"');
+        }
+        else
+        {
+            WriteScalarCore(span, isKey: false);
+        }
+
+        CompleteValueAfterScalar();
     }
 
     /// <summary>

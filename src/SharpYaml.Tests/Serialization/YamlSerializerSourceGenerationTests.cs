@@ -2338,6 +2338,23 @@ public class YamlSerializerSourceGenerationTests
     }
 
     [TestMethod]
+    public void GeneratedContextRoundTripsCharMembersThatResolveAsNullOrNumbers()
+    {
+        var typeInfo = new TestYamlSerializerContext().GeneratedPrimitives;
+        foreach (var ch in new[] { '~', '7' })
+        {
+            var value = new GeneratedPrimitives { CharValue = ch };
+            var yaml = YamlSerializer.Serialize(value, typeInfo);
+            var roundtripped = YamlSerializer.Deserialize(yaml, typeInfo);
+
+            Assert.IsNotNull(roundtripped);
+            Assert.AreEqual(ch, roundtripped.CharValue);
+            StringAssert.Contains(yaml, $"CharValue: \"{ch}\"");
+            Assert.AreEqual(YamlSerializer.Serialize(value), yaml);
+        }
+    }
+
+    [TestMethod]
     public void GeneratedContextSupportsRootEnumAndNullable()
     {
         var context = new TestYamlSerializerContext();
