@@ -279,6 +279,21 @@ public sealed class YamlWriterTests
     }
 
     [TestMethod]
+    public void CharacterScalar_ThatResolvesAsNullOrNumber_IsQuoted()
+    {
+        var options = new YamlSerializerOptions { WriteIndented = true, IndentSize = 2 };
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartSequence();
+        writer.WriteScalar('~');
+        writer.WriteScalar('7');
+        writer.WriteScalar('x');
+        writer.WriteEndSequence();
+
+        Assert.AreEqual("- \"~\"\n- \"7\"\n- x", buffer.ToString());
+    }
+
+    [TestMethod]
     public void EmptyContainers_AreWrittenInline()
     {
         var options = new YamlSerializerOptions { WriteIndented = true, IndentSize = 2 };

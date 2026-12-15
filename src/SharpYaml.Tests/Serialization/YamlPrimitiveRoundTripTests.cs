@@ -45,6 +45,42 @@ public sealed class YamlPrimitiveRoundTripTests
         Assert.AreEqual(12.5m, YamlSerializer.Deserialize<decimal>("1_2.5"));
     }
 
+    [TestMethod]
+    public void CharMembers_RoundTripCharactersThatResolveAsNullOrNumbers()
+    {
+        foreach (var value in new[] { '~', '7' })
+        {
+            var yaml = YamlSerializer.Serialize(new CharMembers { Value = value, NullableValue = value, Untyped = value });
+            var roundTrip = YamlSerializer.Deserialize<CharMembers>(yaml)!;
+            Assert.AreEqual(value, roundTrip.Value);
+            Assert.AreEqual(value, roundTrip.NullableValue);
+            Assert.AreEqual(value.ToString(), roundTrip.Untyped);
+            StringAssert.Contains(yaml, $"Value: \"{value}\"");
+        }
+    }
+
+    [TestMethod]
+    public void CharMembers_HonorDisabledAmbiguousScalarQuoting()
+    {
+        var options = new YamlSerializerOptions
+        {
+            ScalarStylePreferences = new YamlScalarStylePreferences { PreferQuotedForAmbiguousScalars = false },
+        };
+
+        var yaml = YamlSerializer.Serialize(new CharMembers { Value = '~' }, options);
+
+        StringAssert.Contains(yaml, "Value: ~");
+    }
+
+    private sealed class CharMembers
+    {
+        public char Value { get; set; }
+
+        public char? NullableValue { get; set; }
+
+        public object? Untyped { get; set; }
+    }
+
     private static T RoundTrip<T>(T value)
     {
         var yaml = YamlSerializer.Serialize(value);
