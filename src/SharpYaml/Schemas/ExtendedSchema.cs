@@ -37,6 +37,24 @@ public class ExtendedSchema : CoreSchema
     /// </summary>
     public const string MergeLongTag = "tag:yaml.org,2002:merge";
 
+    private const string TruePattern = "y|Y|yes|Yes|YES|true|True|TRUE|on|On|ON";
+    private const string FalsePattern = "n|N|no|No|NO|false|False|FALSE|off|Off|OFF";
+    private static readonly string[] s_booleans = (TruePattern + "|" + FalsePattern).Split('|');
+
+    /// <summary>Gets whether <paramref name="text"/> is one of the spellings this schema reads as a boolean.</summary>
+    internal static bool IsBoolean(ReadOnlySpan<char> text)
+    {
+        foreach (var boolean in s_booleans)
+        {
+            if (text.SequenceEqual(boolean.AsSpan()))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtendedSchema"/> class.
     /// </summary>
@@ -76,8 +94,8 @@ public class ExtendedSchema : CoreSchema
         AddScalarRule<double>("!!float", @"\+?(\.inf|\.Inf|\.INF)", m => double.PositiveInfinity, null);
         AddScalarRule<double>("!!float", @"-(\.inf|\.Inf|\.INF)", m => double.NegativeInfinity, null);
         AddScalarRule<double>("!!float", @"\.nan|\.NaN|\.NAN", m => double.NaN, null);
-        AddScalarRule<bool>("!!bool", @"y|Y|yes|Yes|YES|true|True|TRUE|on|On|ON", m => true, null);
-        AddScalarRule<bool>("!!bool", @"n|N|no|No|NO|false|False|FALSE|off|Off|OFF", m => false, null);
+        AddScalarRule<bool>("!!bool", TruePattern, m => true, null);
+        AddScalarRule<bool>("!!bool", FalsePattern, m => false, null);
         AddScalarRule<string>("!!merge", @"<<", m => "<<", null);
         AddScalarRule<DateTime>("!!timestamp", // Todo: spec is wrong (([ \t]*)Z|[-+][0-9][0-9]?(:[0-9][0-9])?)? should be (([ \t]*)(Z|[-+][0-9][0-9]?(:[0-9][0-9])?))? to accept "2001-12-14 21:59:43.10 -5"
             @"([0-9]{4})-([0-9]{2})-([0-9]{2})" +

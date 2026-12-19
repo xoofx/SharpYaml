@@ -138,6 +138,12 @@ internal sealed class GeneratedSchemaAwareScalars
     public bool PlainFlag { get; set; }
 
     public string? QuotedFlag { get; set; }
+
+    public char Symbol { get; set; } = 'x';
+
+    public object? Untyped { get; set; }
+
+    public object? UntypedSymbol { get; set; }
 }
 
 internal enum GeneratedColor
@@ -2032,6 +2038,26 @@ public class YamlSerializerSourceGenerationTests
         Assert.AreEqual("null", value.QuotedText);
         Assert.AreEqual(true, value.PlainFlag);
         Assert.AreEqual("yes", value.QuotedFlag);
+    }
+
+    [TestMethod]
+    public void GeneratedContext_QuotesTextTheExtendedSchemaReadsAsABoolean()
+    {
+        var context = TestYamlSerializerContextWithSchema.Default;
+        foreach (var text in new[] { "y", "N", "yes", "On", "OFF", "2001-12-14" })
+        {
+            var value = new GeneratedSchemaAwareScalars { QuotedText = text, Symbol = text[0], Untyped = text, UntypedSymbol = text[0] };
+            var yaml = YamlSerializer.Serialize(value, context.GeneratedSchemaAwareScalars);
+            var roundTrip = YamlSerializer.Deserialize(yaml, context.GeneratedSchemaAwareScalars);
+
+            StringAssert.Contains(yaml, $"QuotedText: \"{text}\"");
+            Assert.IsNotNull(roundTrip);
+            Assert.AreEqual(text, roundTrip.QuotedText);
+            Assert.AreEqual(text[0], roundTrip.Symbol);
+            Assert.AreEqual(text, roundTrip.Untyped);
+            Assert.AreEqual(text[0].ToString(), roundTrip.UntypedSymbol);
+            Assert.AreEqual(YamlSerializer.Serialize(value, new YamlSerializerOptions { UseSchema = true, Schema = YamlSchemaKind.Extended }), yaml);
+        }
     }
 
     [TestMethod]

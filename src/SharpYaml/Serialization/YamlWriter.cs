@@ -1620,11 +1620,19 @@ public sealed class YamlWriter : YamlReaderWriterBase
             return false;
         }
 
-        if (!CanBeAmbiguousScalar(value))
+        if (CanBeAmbiguousScalar(value) && IsAmbiguousCoreScalar(value))
         {
-            return false;
+            return true;
         }
 
+        // A reader with UseSchema resolves an untyped plain scalar through the schema. The checks above cover what the
+        // Core, JSON and Failsafe schemas read; the Extended schema reads more: yes, on and n as booleans, 2001-12-14 as
+        // a timestamp.
+        return Options.UseSchema && Options.Schema == YamlSchemaKind.Extended && YamlScalar.IsNonStringInExtendedSchema(value);
+    }
+
+    private static bool IsAmbiguousCoreScalar(ReadOnlySpan<char> value)
+    {
         if (value.Equals("<<", StringComparison.Ordinal))
         {
             return true;
@@ -1639,7 +1647,7 @@ public sealed class YamlWriter : YamlReaderWriterBase
     }
 
     /// <summary>
-    /// Gets whether the checks of <see cref="ShouldQuoteAmbiguousScalar"/> can succeed for <paramref name="value"/>,
+    /// Gets whether the checks of <see cref="IsAmbiguousCoreScalar"/> can succeed for <paramref name="value"/>,
     /// which is not empty: <see langword="false"/> when its characters rule out the merge key, null, the booleans and
     /// every number, so that most strings skip the number parsers.
     /// </summary>

@@ -37,6 +37,8 @@ With the default scalar-style preferences, writers quote numeric-looking strings
 hexadecimal and octal identifiers, so untyped round trips preserve their text and string type.
 A `char` is quoted by the same rule: `'~'` and `'7'` are written `"~"` and `"7"`, and read back as that
 character rather than as a null or a number.
+With `UseSchema = true`, writers also quote what the selected schema reads as another type: under `Extended`,
+strings and characters such as `yes`, `on`, `n` and `2001-12-14`, which that schema reads as booleans and a timestamp.
 
 By default, untyped `object` values use a span-based Core resolver. Typed numeric conversion helpers
 also accept convenient .NET spellings, including numeric underscores. Set `UseSchema = true` to

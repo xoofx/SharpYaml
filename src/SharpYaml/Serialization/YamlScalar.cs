@@ -776,6 +776,31 @@ public static class YamlScalar
         return false;
     }
 
+    /// <summary>
+    /// Gets whether the Extended schema reads the plain scalar <paramref name="text"/>, which is not empty, as something
+    /// other than a string: what a reader with <see cref="YamlSerializerOptions.UseSchema"/> makes of it when no type
+    /// says otherwise.
+    /// </summary>
+    internal static bool IsNonStringInExtendedSchema(ReadOnlySpan<char> text)
+    {
+        // A rule of the schema matches the whole text, and the first character says which rules can: a letter starts a
+        // boolean or a null, and only a digit, a sign, a period, "~" or "<" start the others, so most strings try no rule.
+        var first = text[0];
+        if ((char)(first | 0x20) is >= 'a' and <= 'z')
+        {
+            return ExtendedSchema.IsBoolean(text) || IsNull(text);
+        }
+
+        if (first is not ((>= '0' and <= '9') or '+' or '-' or '.' or '~' or '<'))
+        {
+            return false;
+        }
+
+        var scalar = new ScalarEvent(null, null, text.ToString(), ScalarStyle.Plain, isPlainImplicit: true, isQuotedImplicit: false);
+        return s_extendedSchema.TryParse(scalar, false, out var tag, out _) &&
+               !string.Equals(tag, SchemaBase.StrShortTag, StringComparison.Ordinal);
+    }
+
     /// <summary>Returns <paramref name="scalar"/> as a plain scalar, so that the schema resolves its text whatever its quotes.</summary>
     private static ScalarEvent AsPlain(ScalarEvent scalar)
         => IsPlainStyle(scalar.Style)
