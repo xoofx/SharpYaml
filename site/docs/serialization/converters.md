@@ -249,7 +249,8 @@ other streaming write failures, output may already have been written when an exc
 An explicit style takes precedence over the global
 [`MultilineStringStyle`](overview.md#multiline-string-style) preference. The low-level
 `Emitter` also supports scalar style requests and uses quoted styles where block scalars
-are not legal, such as flow collections and simple keys.
+are not legal, such as flow collections and simple keys. It falls back to double quotes for
+unsafe characters and non-LF line breaks too.
 
 ## Precedence summary
 

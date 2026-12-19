@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SharpYaml.Events;
+using SharpYaml.Model;
 using TagDirective = SharpYaml.Tokens.TagDirective;
 using VersionDirective = SharpYaml.Tokens.VersionDirective;
 
@@ -165,6 +166,34 @@ public sealed class EmitterEdgeCaseTests
             Assert.DoesNotContain("|", yaml);
             Assert.DoesNotContain(">", yaml);
         }
+    }
+
+    [TestMethod]
+    [DataRow(ScalarStyle.Any)]
+    [DataRow(ScalarStyle.Plain)]
+    [DataRow(ScalarStyle.SingleQuoted)]
+    [DataRow(ScalarStyle.DoubleQuoted)]
+    [DataRow(ScalarStyle.Literal)]
+    [DataRow(ScalarStyle.Folded)]
+    public void Emit_ScalarStyles_PreserveText(ScalarStyle style)
+    {
+        foreach (var value in new[] { "a \U0001F600", "'a", "a\r\nb", "a\rb", "a\u0085b", "a\u2028b", "a\u2029b", "a\n\u0001", "a\n\tb" })
+        {
+            var yaml = EmitDocument(new Scalar(null, null, value, style, true, true));
+            Assert.AreEqual(value, YamlSerializer.Deserialize<string>(yaml), yaml);
+        }
+    }
+
+    [TestMethod]
+    public void Emit_LoadedModel_PreservesEmoji()
+    {
+        var output = new StringWriter(CultureInfo.InvariantCulture);
+        YamlStream.Load(new StringReader("plain: \U0001F600\nliteral: |\n  \U0001F600\n")).WriteTo(output);
+
+        var result = YamlSerializer.Deserialize<System.Collections.Generic.Dictionary<string, string>>(output.ToString())!;
+        Assert.AreEqual("\U0001F600", result["plain"]);
+        Assert.AreEqual("\U0001F600\n", result["literal"]);
+        StringAssert.Contains(output.ToString(), "literal: |");
     }
 
     private static string EmitDocument(params ParsingEvent[] events)

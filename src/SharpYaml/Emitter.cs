@@ -319,6 +319,7 @@ public class Emitter : IEmitter
         bool flow_indicators = false;
         bool line_breaks = false;
         bool special_characters = false;
+        bool needs_escape = false;
 
         bool leading_space = false;
         bool leading_break = false;
@@ -374,7 +375,7 @@ public class Emitter : IEmitter
         {
             if (isFirst)
             {
-                if (buffer.Check(@"#,[]{}&*!|>\""%@`"))
+                if (buffer.Check(@"#,[]{}&*!|>'\""%@`"))
                 {
                     flow_indicators = true;
                     block_indicators = true;
@@ -421,6 +422,14 @@ public class Emitter : IEmitter
             if (!special_characters && (!buffer.IsPrintable() || buffer.Check('\uFEFF')))
             {
                 special_characters = true;
+            }
+
+            // The other styles write CR, NEL, LS and PS as a line break, which is read as LF, and control characters as they are,
+            // which is not valid YAML.
+            if (buffer.Check("\r\x85\u2028\u2029") ||
+                (!buffer.IsPrintable() && !buffer.Check("\n\t") && !char.IsSurrogate(buffer.Peek(0))))
+            {
+                needs_escape = true;
             }
 
             if (buffer.IsBreak())
@@ -525,6 +534,14 @@ public class Emitter : IEmitter
             {
                 scalarData.isBlockAllowed = false;
             }
+        }
+
+        if (needs_escape)
+        {
+            scalarData.isFlowPlainAllowed = false;
+            scalarData.isBlockPlainAllowed = false;
+            scalarData.isSingleQuotedAllowed = false;
+            scalarData.isBlockAllowed = false;
         }
 
         if (line_breaks)
@@ -1258,7 +1275,7 @@ public class Emitter : IEmitter
                         break;
 
                     default:
-                        short code = (short)character;
+                        int code = character;
                         if (code <= 0xFF)
                         {
                             Write('x');
