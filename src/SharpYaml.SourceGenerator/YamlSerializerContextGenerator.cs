@@ -1479,7 +1479,7 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
 
         if (typeSymbol is INamedTypeSymbol enumType && enumType.TypeKind == TypeKind.Enum)
         {
-            builder.AppendLine("        writer.WriteScalar(value.ToString());");
+            builder.AppendLine("        writer.WriteScalar(value);");
             builder.AppendLine("        return;");
             builder.AppendLine("    }");
             return;
@@ -4634,7 +4634,7 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
 
         if (member.Type is INamedTypeSymbol enumType && enumType.TypeKind == TypeKind.Enum)
         {
-            builder.Append(indent).Append("writer.WriteScalar(").Append(valueExpression).AppendLine(".ToString());");
+            builder.Append(indent).Append("writer.WriteScalar(").Append(valueExpression).AppendLine(");");
             return;
         }
 
@@ -6141,7 +6141,7 @@ public sealed class YamlSerializerContextGenerator : IIncrementalGenerator
 
         if (typeSymbol is INamedTypeSymbol named && named.TypeKind == TypeKind.Enum)
         {
-            builder.Append(indent).Append("writer.WriteScalar(").Append(valueExpression).AppendLine(".ToString());");
+            builder.Append(indent).Append("writer.WriteScalar(").Append(valueExpression).AppendLine(");");
             return true;
         }
 

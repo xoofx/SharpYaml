@@ -780,14 +780,37 @@ public sealed class YamlWriter : YamlReaderWriterBase
     }
 
     /// <summary>
-    /// Writes a scalar value for a span-formattable type using invariant culture formatting.
+    /// Writes a scalar value for a span-formattable type using invariant culture formatting. An enumeration value is
+    /// written by name, quoted when the name would otherwise read back as a null, such as <c>Null</c>.
     /// </summary>
     /// <typeparam name="T">The value type to write.</typeparam>
     /// <param name="value">The value to write.</param>
     public void WriteScalar<T>(T value)
         where T : IFormattable
     {
+        if (value is Enum)
+        {
+            WriteEnumName(value.ToString() ?? string.Empty);
+            return;
+        }
+
         WriteFormattableScalar(value, format: default, plainSafe: false);
+    }
+
+    private void WriteEnumName(string name)
+    {
+        WriteValuePrefixForScalar();
+        WriteNodeProperties(writeLeadingSpace: false, writeTrailingSpace: true);
+        if (Options.ScalarStylePreferences.PreferQuotedForAmbiguousScalars && YamlScalar.IsNull(name.AsSpan()))
+        {
+            WriteDoubleQuotedStyleCore(name.AsSpan());
+        }
+        else
+        {
+            WriteScalarCore(name, isKey: false);
+        }
+
+        CompleteValueAfterScalar();
     }
 
     /// <summary>

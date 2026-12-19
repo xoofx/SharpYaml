@@ -153,6 +153,24 @@ internal enum GeneratedColor
     Blue = 3,
 }
 
+internal enum GeneratedPresence
+{
+    Unknown,
+    Null,
+    True,
+}
+
+internal sealed class GeneratedPresenceMembers
+{
+    public GeneratedPresence Value { get; set; }
+
+    public GeneratedPresence? NullableValue { get; set; }
+
+    public List<GeneratedPresence> List { get; set; } = new();
+
+    public Dictionary<GeneratedPresence, int> Map { get; set; } = new();
+}
+
 internal sealed class GeneratedPrimitives
 {
     public bool BoolValue { get; set; }
@@ -784,6 +802,8 @@ internal sealed class GeneratedReadOnlyPopulateStructContainer
 [YamlSerializable(typeof(GeneratedWellKnownScalars))]
 [YamlSerializable(typeof(GeneratedModernScalars))]
 [YamlSerializable(typeof(GeneratedColor))]
+[YamlSerializable(typeof(GeneratedPresence))]
+[YamlSerializable(typeof(GeneratedPresenceMembers))]
 [YamlSerializable(typeof(bool))]
 [YamlSerializable(typeof(int))]
 [YamlSerializable(typeof(int?))]
@@ -2398,6 +2418,36 @@ public class YamlSerializerSourceGenerationTests
         var yamlNull = YamlSerializer.Serialize((int?)null, nullableTypeInfo);
         Assert.AreEqual("null\n", yamlNull);
         Assert.IsNull(YamlSerializer.Deserialize(yamlNull, nullableTypeInfo));
+    }
+
+    [TestMethod]
+    public void GeneratedContextRoundTripsAnEnumMemberNamedNull()
+    {
+        var context = new TestYamlSerializerContext();
+
+        var yamlEnum = YamlSerializer.Serialize(GeneratedPresence.Null, context.GeneratedPresence);
+        Assert.AreEqual("\"Null\"\n", yamlEnum);
+        Assert.AreEqual(GeneratedPresence.Null, YamlSerializer.Deserialize(yamlEnum, context.GeneratedPresence));
+        Assert.AreEqual("True\n", YamlSerializer.Serialize(GeneratedPresence.True, context.GeneratedPresence));
+        Assert.AreEqual("42\n", YamlSerializer.Serialize((GeneratedPresence)42, context.GeneratedPresence));
+
+        var value = new GeneratedPresenceMembers
+        {
+            Value = GeneratedPresence.Null,
+            NullableValue = GeneratedPresence.Null,
+            List = { GeneratedPresence.Null, GeneratedPresence.True },
+            Map = { [GeneratedPresence.Null] = 1 },
+        };
+        var yaml = YamlSerializer.Serialize(value, context.GeneratedPresenceMembers);
+        var roundTrip = YamlSerializer.Deserialize(yaml, context.GeneratedPresenceMembers);
+
+        StringAssert.Contains(yaml, "Value: \"Null\"");
+        Assert.IsNotNull(roundTrip);
+        Assert.AreEqual(GeneratedPresence.Null, roundTrip.Value);
+        Assert.AreEqual(GeneratedPresence.Null, roundTrip.NullableValue);
+        CollectionAssert.AreEqual(new[] { GeneratedPresence.Null, GeneratedPresence.True }, roundTrip.List);
+        Assert.AreEqual(1, roundTrip.Map[GeneratedPresence.Null]);
+        Assert.AreEqual(YamlSerializer.Serialize(value), yaml);
     }
 
     [TestMethod]

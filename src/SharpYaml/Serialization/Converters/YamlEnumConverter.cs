@@ -33,6 +33,6 @@ internal sealed class YamlEnumConverter<TEnum> : YamlConverter<TEnum> where TEnu
 
     public override void Write(YamlWriter writer, TEnum value)
     {
-        writer.WriteScalar(value.ToString());
+        writer.WriteScalar(value);
     }
 }

@@ -294,6 +294,32 @@ public sealed class YamlWriterTests
     }
 
     [TestMethod]
+    public void EnumScalar_IsWrittenByName_AndQuotedWhenItReadsBackAsNull()
+    {
+        var options = new YamlSerializerOptions { WriteIndented = true, IndentSize = 2 };
+        var writer = CreateWriter(options, out var buffer);
+
+        writer.WriteStartSequence();
+        writer.WriteScalar(WriterValueKind.Null);
+        writer.WriteScalar(WriterValueKind.True);
+        writer.WriteScalar((WriterValueKind)42);
+        writer.WriteScalar(WriterValueKind.AnEnumerationMemberWithANameThatIsLongerThanTheSixtyFourCharactersOfANumber);
+        writer.WriteEndSequence();
+
+        Assert.AreEqual(
+            "- \"Null\"\n- True\n- 42\n- AnEnumerationMemberWithANameThatIsLongerThanTheSixtyFourCharactersOfANumber",
+            buffer.ToString());
+    }
+
+    private enum WriterValueKind
+    {
+        Unknown,
+        Null,
+        True,
+        AnEnumerationMemberWithANameThatIsLongerThanTheSixtyFourCharactersOfANumber,
+    }
+
+    [TestMethod]
     public void CharacterScalar_ThatIsASurrogate_Throws()
     {
         var writer = CreateWriter(new YamlSerializerOptions(), out _);

@@ -31,7 +31,7 @@ The built-in scalar converters support the following C# primitive types:
 - `TimeSpan`
 - `Half` (available on .NET 5+)
 - `Int128`, `UInt128` (available on .NET 7+)
-- enums (by name; numeric forms are accepted when possible)
+- enums (by name; numeric forms are accepted when possible; a name that would read back as a null, such as `Null`, is written quoted)
 - nullable forms of the above (`T?`)
 
 ### YAML numeric syntax
