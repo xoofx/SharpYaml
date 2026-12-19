@@ -294,6 +294,14 @@ public sealed class YamlWriterTests
     }
 
     [TestMethod]
+    public void CharacterScalar_ThatIsASurrogate_Throws()
+    {
+        var writer = CreateWriter(new YamlSerializerOptions(), out _);
+
+        Assert.ThrowsExactly<ArgumentException>(() => writer.WriteScalar('\uD83D'));
+    }
+
+    [TestMethod]
     public void EmptyContainers_AreWrittenInline()
     {
         var options = new YamlSerializerOptions { WriteIndented = true, IndentSize = 2 };

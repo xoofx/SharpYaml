@@ -704,6 +704,7 @@ public sealed class YamlWriter : YamlReaderWriterBase
     /// read back as a null or a number, such as <c>~</c> or <c>7</c>.
     /// </summary>
     /// <param name="value">The value to write.</param>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is a UTF-16 surrogate, which is not valid Unicode on its own.</exception>
     public void WriteScalar(char value)
     {
         Span<char> span = stackalloc char[1];
