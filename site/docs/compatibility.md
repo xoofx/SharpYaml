@@ -35,6 +35,8 @@ smallest native width. Large integers remain exact and can be serialized again, 
 metadata and NativeAOT.
 With the default scalar-style preferences, writers quote numeric-looking strings, including large
 hexadecimal and octal identifiers, so untyped round trips preserve their text and string type.
+A `char` is quoted by the same rule: `'~'` and `'7'` are written `"~"` and `"7"`, and read back as that
+character rather than as a null or a number.
 
 By default, untyped `object` values use a span-based Core resolver. Typed numeric conversion helpers
 also accept convenient .NET spellings, including numeric underscores. Set `UseSchema = true` to
