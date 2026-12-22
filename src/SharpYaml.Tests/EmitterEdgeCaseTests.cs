@@ -185,6 +185,15 @@ public sealed class EmitterEdgeCaseTests
     }
 
     [TestMethod]
+    public void Emit_UnpairedSurrogate_Throws()
+    {
+        foreach (var value in new[] { "a\uD83D", "\uDE00a", "\uDE00\uD83D" })
+        {
+            Assert.Throws<YamlException>(() => EmitDocument(new Scalar(null, null, value, ScalarStyle.DoubleQuoted, true, true)));
+        }
+    }
+
+    [TestMethod]
     public void Emit_LoadedModel_PreservesEmoji()
     {
         var output = new StringWriter(CultureInfo.InvariantCulture);

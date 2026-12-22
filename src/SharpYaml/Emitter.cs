@@ -1295,6 +1295,11 @@ public class Emitter : IEmitter
                                 throw new YamlException($"Unable to encode character low surrogate after high surrogate [{character}] at position {index + 1} of text `{value}`");
                             }
                         }
+                        else if (CharHelper.IsLowSurrogate(character))
+                        {
+                            // The scanner rejects the escape of an unpaired surrogate.
+                            throw new YamlException($"Unable to encode low surrogate without a high surrogate [{character}] at position {index} of text `{value}`");
+                        }
                         else
                         {
                             Write('u');
