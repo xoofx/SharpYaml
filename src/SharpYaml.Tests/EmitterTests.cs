@@ -181,7 +181,7 @@ namespace SharpYaml.Tests
                 emitter.Emit(new DocumentEnd(true));
             }
             var result = encoding.GetString(stream.ToArray()).Trim();
-            Assert.AreEqual("\"Test\\xD802\\xDD05Yo♥\"", result);
+            Assert.AreEqual("\"Test\\U00010905Yo♥\"", result);
         }
 
         private void ParseAndEmit(string name)
