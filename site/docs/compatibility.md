@@ -64,6 +64,9 @@ scalar content. Reserved directives are ignored, future YAML 1.x minor versions 
 grammar, and incompatible major versions are rejected. A directives document following a document
 requires an explicit `...` end marker.
 
+The directives of a document apply to that document. After a `%YAML 1.1` document, a `---` document
+without directives also uses its `%TAG` handles, as YAML 1.1 specifies (section 7.4).
+
 Flow collections inside a block require all continuation lines, including closing `]` and `}`, to be
 indented more than that block (section 7.4). Earlier versions accepted a closing indicator at the parent's
 indentation. This is now a syntax error with a flow-indentation diagnostic. For example:

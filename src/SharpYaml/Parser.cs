@@ -254,6 +254,7 @@ public class Parser<TBuffer> : IParser, Events.IReusedEventSource where TBuffer 
 
     private readonly Stack<ParserState> states = new Stack<ParserState>();
     private readonly TagDirectiveCollection tagDirectives = new TagDirectiveCollection();
+    private bool _isYaml11Document;
     private ParserState state;
 
     private readonly Scanner<TBuffer> scanner;
@@ -482,6 +483,8 @@ public class Parser<TBuffer> : IParser, Events.IReusedEventSource where TBuffer 
         if (isImplicit && !(CurrentKind == TokenKind.VersionDirective || CurrentKind == TokenKind.TagDirective || CurrentKind == TokenKind.ReservedDirective || CurrentKind == TokenKind.DocumentStart || CurrentKind == TokenKind.StreamEnd))
         {
             var directives = new TagDirectiveCollection();
+            _isYaml11Document = false;
+            tagDirectives.Clear();
             ProcessDirectives(directives);
 
             states.Push(ParserState.YAML_PARSE_DOCUMENT_END_STATE);
@@ -498,7 +501,17 @@ public class Parser<TBuffer> : IParser, Events.IReusedEventSource where TBuffer 
         {
             var start = GetCurrentToken().Start;
             var directives = new TagDirectiveCollection();
+
+            // YAML 1.1 (section 7.4): a document without directives uses the ones of the previous document.
+            // In YAML 1.2 the directives apply to a single document.
+            var reusesDirectives = _isYaml11Document && CurrentKind == TokenKind.DocumentStart;
+            if (!reusesDirectives)
+            {
+                tagDirectives.Clear();
+            }
+
             var versionDirective = ProcessDirectives(directives);
+            _isYaml11Document = reusesDirectives || versionDirective is { Version: { Major: 1, Minor: 1 } };
 
             var current = GetCurrentToken();
             if (current is not DocumentStart)
@@ -827,8 +840,6 @@ public class Parser<TBuffer> : IParser, Events.IReusedEventSource where TBuffer 
         {
             throw new SemanticErrorException(start, end, "A directives document must be preceded by an explicit document end marker.");
         }
-
-        tagDirectives.Clear();
 
         state = isImplicit ? ParserState.YAML_PARSE_DOCUMENT_START_STATE : ParserState.YAML_PARSE_IMPLICIT_DOCUMENT_START_STATE;
         return new Events.DocumentEnd(isImplicit, start, end);
