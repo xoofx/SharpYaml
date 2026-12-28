@@ -49,6 +49,49 @@ public sealed class EmitterEdgeCaseTests
     }
 
     [TestMethod]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    public void Emit_DirectivesOfLaterDocument_FollowDocumentEndMarker(bool hasVersion, bool hasTags)
+    {
+        var version = hasVersion ? new VersionDirective(new Version(1, 2)) : null;
+        var directives = (hasVersion ? "%YAML 1.2\n" : "") + (hasTags ? "%TAG !e! tag:example.com,2026:\n" : "");
+
+        foreach (var isImplicitEnd in new[] { true, false })
+        {
+            using var buffer = new StringWriter(CultureInfo.InvariantCulture);
+            var emitter = new Emitter(buffer);
+
+            emitter.Emit(new StreamStart());
+            for (var i = 0; i < 3; i++)
+            {
+                var tags = new TagDirectiveCollection();
+                if (hasTags)
+                {
+                    tags.Add(new TagDirective("!e!", "tag:example.com,2026:"));
+                }
+
+                // The last document has no directives.
+                emitter.Emit(i < 2 ? new DocumentStart(version, tags, isImplicit: false) : new DocumentStart(null, null, isImplicit: false));
+                emitter.Emit(new MappingStart());
+                emitter.Emit(new Scalar("a"));
+                emitter.Emit(new Scalar("b"));
+                emitter.Emit(new MappingEnd());
+                emitter.Emit(new DocumentEnd(isImplicitEnd));
+            }
+
+            emitter.Emit(new StreamEnd());
+
+            var explicitEnd = isImplicitEnd ? "" : "...\n";
+            Assert.AreEqual(
+                directives + "---\na: b\n...\n" +
+                directives + "---\na: b\n" + explicitEnd +
+                "---\na: b\n" + explicitEnd,
+                buffer.ToString().ReplaceLineEndings("\n"));
+        }
+    }
+
+    [TestMethod]
     public void Emit_TagUri_IsShortenedToDoubleExclamationWhenPossible()
     {
         var yaml = EmitDocument(

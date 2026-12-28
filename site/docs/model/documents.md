@@ -35,3 +35,6 @@ Both [`YamlDocument`](xref:SharpYaml.Model.YamlDocument) and [`YamlStream`](xref
 ```csharp
 var text = stream.ToString();
 ```
+
+`WriteTo(writer)` also writes the `%YAML` and `%TAG` directives of each document, and ends a document with `...` when
+directives follow. Pass `suppressDocumentTags: true` to leave out the `%TAG` lines, as `ToString()` does.

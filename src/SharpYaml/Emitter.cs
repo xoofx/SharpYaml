@@ -44,6 +44,9 @@ public class Emitter : IEmitter
 
     private bool isOpenEnded;
 
+    // The previous document was written without "...", which has to come before any directive.
+    private bool isPreviousDocumentOpen;
+
     private readonly MutableStringLookAheadBuffer buffer = new MutableStringLookAheadBuffer();
 
 
@@ -678,8 +681,8 @@ public class Emitter : IEmitter
         {
             bool isImplicit = documentStart.IsImplicit && isFirst && !isCanonical;
 
-
-            if (documentStart.Version != null && isOpenEnded)
+            bool hasDirectives = documentStart.Version != null || documentStart.Tags is { Count: > 0 };
+            if (hasDirectives && isPreviousDocumentOpen)
             {
                 WriteIndicator("...", true, false, false);
                 WriteIndent();
@@ -1569,6 +1572,7 @@ public class Emitter : IEmitter
                 WriteIndent();
             }
 
+            isPreviousDocumentOpen = documentEnd.IsImplicit;
             state = EmitterState.YAML_EMIT_DOCUMENT_START_STATE;
 
             tagDirectives.Clear();
