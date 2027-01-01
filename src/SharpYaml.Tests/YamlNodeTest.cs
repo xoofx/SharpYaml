@@ -291,6 +291,27 @@ namespace SharpYaml.Tests
             stream.WriteTo(new StringWriter(serialized), true);
             Assert.IsTrue(serialized.ToString().StartsWith("3.14"));
         }
+
+        [TestMethod]
+        [DataRow("a: 1\n---\nb: 2\n---\nc: 3\n")]
+        [DataRow("---\n- 1\n---\n- 2\n")]
+        [DataRow("{a: 1}\n---\nplain\n---\n'quoted'\n---\n[b]\n")]
+        [DataRow("--- |+\n  text\n\n---\na: 1\n")]
+        [DataRow("a: 1\n---\n---\nb: 2\n")]
+        [DataRow("a: 1\n...\n---\nb: 2\n...\n")]
+        [DataRow("%YAML 1.2\n---\na: 1\n...\n%YAML 1.2\n%TAG !e! tag:example.com,2026:\n---\nb: !e!x 2\n")]
+        public void WriteToKeepsEveryDocument(string yaml)
+        {
+            var stream = YamlStream.Load(new StringReader(yaml));
+            var serialized = new StringWriter();
+
+            stream.WriteTo(serialized);
+            var reloaded = YamlStream.Load(new StringReader(serialized.ToString()));
+
+            CollectionAssert.AreEqual(
+                stream.Select(document => document.Contents.ToString()).ToArray(),
+                reloaded.Select(document => document.Contents.ToString()).ToArray());
+        }
     }
 }
 

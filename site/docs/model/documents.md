@@ -37,3 +37,6 @@ use verbatim form, such as `!<tag:example.com,2026:test>`.
 ```csharp
 var text = stream.ToString();
 ```
+
+`WriteTo(writer)` also writes the `%YAML` and `%TAG` directives of each document, and ends a document with `...` when
+directives follow. Pass `suppressDocumentTags: true` to leave out the `%TAG` lines, as `ToString()` does.
