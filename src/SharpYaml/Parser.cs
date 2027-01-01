@@ -502,16 +502,26 @@ public class Parser<TBuffer> : IParser, Events.IReusedEventSource where TBuffer 
             var start = GetCurrentToken().Start;
             var directives = new TagDirectiveCollection();
 
-            // YAML 1.1 (section 7.4): a document without directives uses the ones of the previous document.
-            // In YAML 1.2 the directives apply to a single document.
-            var reusesDirectives = _isYaml11Document && CurrentKind == TokenKind.DocumentStart;
-            if (!reusesDirectives)
+            // Limit YAML 1.1 §7.4 inheritance to named handles. Existing streams rely on
+            // ! and !! reverting to their defaults, even after an explicit redefinition.
+            var inheritNamedHandles = _isYaml11Document && CurrentKind == TokenKind.DocumentStart;
+            if (inheritNamedHandles)
+            {
+                foreach (var directive in Constants.DefaultTagDirectives)
+                {
+                    if (tagDirectives[directive.Handle].Prefix != directive.Prefix)
+                    {
+                        tagDirectives.Remove(directive.Handle);
+                    }
+                }
+            }
+            else
             {
                 tagDirectives.Clear();
             }
 
             var versionDirective = ProcessDirectives(directives);
-            _isYaml11Document = reusesDirectives || versionDirective is { Version: { Major: 1, Minor: 1 } };
+            _isYaml11Document = inheritNamedHandles || versionDirective is { Version: { Major: 1, Minor: 1 } };
 
             var current = GetCurrentToken();
             if (current is not DocumentStart)
