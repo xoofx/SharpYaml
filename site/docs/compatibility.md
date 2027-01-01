@@ -64,6 +64,12 @@ scalar content. Reserved directives are ignored, future YAML 1.x minor versions 
 grammar, and incompatible major versions are rejected. A directives document following a document
 requires an explicit `...` end marker.
 
+After a `%YAML 1.1` document, following `---` documents without directives inherit named tag handles
+such as Unity's `!u!`. A new directive block resets this scope. For compatibility, SharpYaml applies
+YAML 1.1 section 7.4 only to named handles: redefinitions of `!` and `!!` apply only to the declaring
+document. Repeat those declarations where needed. With YAML 1.2 or no version directive, all tag
+handles remain document-local.
+
 Flow collections inside a block require all continuation lines, including closing `]` and `}`, to be
 indented more than that block (section 7.4). Earlier versions accepted a closing indicator at the parent's
 indentation. This is now a syntax error with a flow-indentation diagnostic. For example:
