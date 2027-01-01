@@ -549,7 +549,8 @@ public class Emitter : IEmitter
     /// </summary>
     private void AnalyzeTag(string tag)
     {
-        tagData.handle = tag;
+        // Without a matching directive, ProcessTag writes the full tag as !<...>.
+        tagData.suffix = tag;
         foreach (var tagDirective in tagDirectives)
         {
             if (tagDirective.Handle.Length > 1 && tag.StartsWith(tagDirective.Handle, StringComparison.Ordinal))

@@ -13,6 +13,48 @@ namespace SharpYaml.Tests
     public class YamlNodeTest
     {
         [TestMethod]
+        public void FormattingPreservesDocumentTagDirectivesForLaterWrites()
+        {
+            const string directive = "%TAG !e! tag:example.com,2026:";
+            var stream = YamlStream.Load(new StringReader(directive + "\n---\na: !e!test abc"));
+            var start = stream[0].DocumentStart;
+
+            var formatted = stream.ToString();
+            using var writer = new StringWriter();
+            stream.WriteTo(writer);
+
+            var yaml = writer.ToString();
+            StringAssert.Contains(yaml, directive);
+            StringAssert.Contains(yaml, "a: !e!test abc");
+            Assert.AreSame(start, stream[0].DocumentStart);
+            Assert.AreEqual("tag:example.com,2026:", start.Tags["!e!"].Prefix);
+            Assert.AreEqual(formatted, stream.ToString());
+            AssertTaggedValue(yaml);
+        }
+
+        [TestMethod]
+        public void SuppressingDocumentTagsWritesVerbatimTags()
+        {
+            var stream = YamlStream.Load(new StringReader("%TAG !e! tag:example.com,2026:\n---\na: !e!test abc"));
+            using var writer = new StringWriter();
+            stream.WriteTo(writer, suppressDocumentTags: true);
+
+            var yaml = writer.ToString();
+            Assert.DoesNotContain("%TAG", yaml);
+            StringAssert.Contains(yaml, "a: !<tag:example.com,2026:test> abc");
+            Assert.AreEqual(yaml.Trim(), stream.ToString());
+            AssertTaggedValue(yaml);
+        }
+
+        private static void AssertTaggedValue(string yaml)
+        {
+            var stream = YamlStream.Load(new StringReader(yaml));
+            var value = (YamlValue)((YamlMapping)stream[0].Contents)["a"];
+            Assert.AreEqual("tag:example.com,2026:test", value.Tag);
+            Assert.AreEqual("abc", value.Scalar.Value);
+        }
+
+        [TestMethod]
         public void ReadYamlReference()
         {
             var file = System.Reflection.Assembly.GetExecutingAssembly()

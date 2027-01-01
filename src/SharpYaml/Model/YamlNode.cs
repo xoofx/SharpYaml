@@ -88,13 +88,13 @@ public abstract class YamlNode
         return new YamlNodeEventEnumerator(this);
     }
 
-    /// <summary>Writes to.</summary>
+    /// <summary>Writes this node as YAML, optionally omitting %TAG directives without changing the model.</summary>
     public void WriteTo(TextWriter writer, bool suppressDocumentTags = false)
     {
         WriteTo(new Emitter(writer), suppressDocumentTags);
     }
 
-    /// <summary>Writes to.</summary>
+    /// <summary>Emits this node's events, optionally omitting %TAG directives without changing the model.</summary>
     public void WriteTo(IEmitter emitter, bool suppressDocumentTags = false)
     {
         var events = EnumerateEvents().ToList();
@@ -109,15 +109,14 @@ public abstract class YamlNode
 
         foreach (var evnt in events)
         {
-            if (suppressDocumentTags)
+            if (suppressDocumentTags && evnt is DocumentStart { Tags.Count: > 0 } document)
             {
-                if (evnt is DocumentStart document && document.Tags != null)
-                {
-                    document.Tags.Clear();
-                }
+                emitter.Emit(new DocumentStart(document.Version, null, document.IsImplicit, document.Start, document.End));
             }
-
-            emitter.Emit(evnt);
+            else
+            {
+                emitter.Emit(evnt);
+            }
         }
     }
 
