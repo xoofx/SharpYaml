@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SharpYaml.Events;
+using SharpYaml.Model;
 using TagDirective = SharpYaml.Tokens.TagDirective;
 using VersionDirective = SharpYaml.Tokens.VersionDirective;
 
@@ -46,6 +47,49 @@ public sealed class EmitterEdgeCaseTests
             yaml.Contains("tag:example.com,2026:name", StringComparison.Ordinal),
             $"Expected emitted tag for scalar. Output:\n{yaml}");
         StringAssert.Contains(yaml, "value");
+    }
+
+    [TestMethod]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    public void Emit_DirectivesOfLaterDocument_FollowDocumentEndMarker(bool hasVersion, bool hasTags)
+    {
+        var version = hasVersion ? new VersionDirective(new Version(1, 2)) : null;
+        var directives = (hasVersion ? "%YAML 1.2\n" : "") + (hasTags ? "%TAG !e! tag:example.com,2026:\n" : "");
+
+        foreach (var isImplicitEnd in new[] { true, false })
+        {
+            using var buffer = new StringWriter(CultureInfo.InvariantCulture);
+            var emitter = new Emitter(buffer);
+
+            emitter.Emit(new StreamStart());
+            for (var i = 0; i < 3; i++)
+            {
+                var tags = new TagDirectiveCollection();
+                if (hasTags)
+                {
+                    tags.Add(new TagDirective("!e!", "tag:example.com,2026:"));
+                }
+
+                // The last document has no directives.
+                emitter.Emit(i < 2 ? new DocumentStart(version, tags, isImplicit: false) : new DocumentStart(null, null, isImplicit: false));
+                emitter.Emit(new MappingStart());
+                emitter.Emit(new Scalar("a"));
+                emitter.Emit(new Scalar("b"));
+                emitter.Emit(new MappingEnd());
+                emitter.Emit(new DocumentEnd(isImplicitEnd));
+            }
+
+            emitter.Emit(new StreamEnd());
+
+            var explicitEnd = isImplicitEnd ? "" : "...\n";
+            Assert.AreEqual(
+                directives + "---\na: b\n...\n" +
+                directives + "---\na: b\n" + explicitEnd +
+                "---\na: b\n" + explicitEnd,
+                buffer.ToString().ReplaceLineEndings("\n"));
+        }
     }
 
     [TestMethod]
@@ -165,6 +209,47 @@ public sealed class EmitterEdgeCaseTests
             Assert.DoesNotContain("|", yaml);
             Assert.DoesNotContain(">", yaml);
         }
+    }
+
+    [TestMethod]
+    [DataRow(ScalarStyle.Any)]
+    [DataRow(ScalarStyle.Plain)]
+    [DataRow(ScalarStyle.SingleQuoted)]
+    [DataRow(ScalarStyle.DoubleQuoted)]
+    [DataRow(ScalarStyle.Literal)]
+    [DataRow(ScalarStyle.Folded)]
+    public void Emit_ScalarStyles_PreserveText(ScalarStyle style)
+    {
+        foreach (var value in new[] { "a \U0001F600", "a\n\U00010000\U0010FFFF", "'a", "a\r\nb", "a\rb", "a\u0085b", "a\u2028b", "a\u2029b", "a\n\u0001", "a\n\tb" })
+        {
+            var yaml = EmitDocument(new Scalar(null, null, value, style, true, true));
+            Assert.AreEqual(value, YamlSerializer.Deserialize<string>(yaml), yaml);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(ScalarStyle.Any)]
+    [DataRow(ScalarStyle.DoubleQuoted)]
+    [DataRow(ScalarStyle.Literal)]
+    [DataRow(ScalarStyle.Folded)]
+    public void Emit_UnpairedSurrogate_Throws(ScalarStyle style)
+    {
+        foreach (var value in new[] { "a\uD83D", "\uDE00a", "\uDE00\uD83D", "a\n\uD83D", "a\n\uDE00" })
+        {
+            Assert.Throws<YamlException>(() => EmitDocument(new Scalar(null, null, value, style, true, true)));
+        }
+    }
+
+    [TestMethod]
+    public void Emit_LoadedModel_PreservesEmoji()
+    {
+        var output = new StringWriter(CultureInfo.InvariantCulture);
+        YamlStream.Load(new StringReader("plain: \U0001F600\nliteral: |\n  \U0001F600\n")).WriteTo(output);
+
+        var result = YamlSerializer.Deserialize<System.Collections.Generic.Dictionary<string, string>>(output.ToString())!;
+        Assert.AreEqual("\U0001F600", result["plain"]);
+        Assert.AreEqual("\U0001F600\n", result["literal"]);
+        StringAssert.Contains(output.ToString(), "literal: |");
     }
 
     private static string EmitDocument(params ParsingEvent[] events)

@@ -44,6 +44,9 @@ public class Emitter : IEmitter
 
     private bool isOpenEnded;
 
+    // The previous document was written without "...", which has to come before any directive.
+    private bool isPreviousDocumentOpen;
+
     private readonly MutableStringLookAheadBuffer buffer = new MutableStringLookAheadBuffer();
 
 
@@ -192,6 +195,7 @@ public class Emitter : IEmitter
     /// <summary>
     /// Emit an evt.
     /// </summary>
+    /// <exception cref="YamlException">The event sequence is invalid or a scalar contains an unpaired UTF-16 surrogate.</exception>
     public void Emit(ParsingEvent @event)
     {
         events.Enqueue(@event);
@@ -319,6 +323,7 @@ public class Emitter : IEmitter
         bool flow_indicators = false;
         bool line_breaks = false;
         bool special_characters = false;
+        bool needs_escape = false;
 
         bool leading_space = false;
         bool leading_break = false;
@@ -374,7 +379,7 @@ public class Emitter : IEmitter
         {
             if (isFirst)
             {
-                if (buffer.Check(@"#,[]{}&*!|>\""%@`"))
+                if (buffer.Check(@"#,[]{}&*!|>'\""%@`"))
                 {
                     flow_indicators = true;
                     block_indicators = true;
@@ -418,9 +423,26 @@ public class Emitter : IEmitter
                 }
             }
 
-            if (!special_characters && (!buffer.IsPrintable() || buffer.Check('\uFEFF')))
+            var character = buffer.Peek(0);
+            var printable = IsPrintable(character);
+            if (!printable || character == '\uFEFF')
             {
                 special_characters = true;
+            }
+
+            // Validate before choosing a style: block scalars write the original text directly.
+            if (char.IsSurrogate(character))
+            {
+                if (!CharHelper.IsHighSurrogate(character) || buffer.Position + 1 >= value.Length || !CharHelper.IsLowSurrogate(buffer.Peek(1)))
+                {
+                    throw new YamlException($"Unpaired UTF-16 surrogate at position {buffer.Position} of scalar.");
+                }
+                buffer.Skip(1);
+            }
+            else if (character is '\r' or '\x85' or '\u2028' or '\u2029' ||
+                     (!printable && character is not ('\n' or '\t')))
+            {
+                needs_escape = true;
             }
 
             if (buffer.IsBreak())
@@ -527,6 +549,14 @@ public class Emitter : IEmitter
             }
         }
 
+        if (needs_escape)
+        {
+            scalarData.isFlowPlainAllowed = false;
+            scalarData.isBlockPlainAllowed = false;
+            scalarData.isSingleQuotedAllowed = false;
+            scalarData.isBlockAllowed = false;
+        }
+
         if (line_breaks)
         {
             scalarData.isFlowPlainAllowed = false;
@@ -549,7 +579,8 @@ public class Emitter : IEmitter
     /// </summary>
     private void AnalyzeTag(string tag)
     {
-        tagData.handle = tag;
+        // Without a matching directive, ProcessTag writes the full tag as !<...>.
+        tagData.suffix = tag;
         foreach (var tagDirective in tagDirectives)
         {
             if (tagDirective.Handle.Length > 1 && tag.StartsWith(tagDirective.Handle, StringComparison.Ordinal))
@@ -678,8 +709,8 @@ public class Emitter : IEmitter
         {
             bool isImplicit = documentStart.IsImplicit && isFirst && !isCanonical;
 
-
-            if (documentStart.Version != null && isOpenEnded)
+            bool hasDirectives = documentStart.Version != null || documentStart.Tags is { Count: > 0 };
+            if (hasDirectives && isPreviousDocumentOpen)
             {
                 WriteIndicator("...", true, false, false);
                 WriteIndent();
@@ -1258,7 +1289,7 @@ public class Emitter : IEmitter
                         break;
 
                     default:
-                        short code = (short)character;
+                        int code = character;
                         if (code <= 0xFF)
                         {
                             Write('x');
@@ -1266,17 +1297,8 @@ public class Emitter : IEmitter
                         }
                         else if (CharHelper.IsHighSurrogate(character))
                         {
-                            char nextChar;
-                            if (index + 1 < value.Length && CharHelper.IsLowSurrogate(nextChar = value[index + 1]))
-                            {
-                                Write('U');
-                                Write(CharHelper.ConvertToUtf32(character, nextChar).ToString("X08", CultureInfo.InvariantCulture));
-                                index++;
-                            }
-                            else
-                            {
-                                throw new YamlException($"Unable to encode character low surrogate after high surrogate [{character}] at position {index + 1} of text `{value}`");
-                            }
+                            Write('U');
+                            Write(CharHelper.ConvertToUtf32(character, value[++index]).ToString("X08", CultureInfo.InvariantCulture));
                         }
                         else
                         {
@@ -1569,6 +1591,7 @@ public class Emitter : IEmitter
                 WriteIndent();
             }
 
+            isPreviousDocumentOpen = documentEnd.IsImplicit;
             state = EmitterState.YAML_EMIT_DOCUMENT_START_STATE;
 
             tagDirectives.Clear();

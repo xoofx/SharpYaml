@@ -30,8 +30,13 @@ var second = stream[1];
 
 ## Serialize back to text
 
-Both [`YamlDocument`](xref:SharpYaml.Model.YamlDocument) and [`YamlStream`](xref:SharpYaml.Model.YamlStream) can be written back:
+Calling `ToString()` on a [`YamlDocument`](xref:SharpYaml.Model.YamlDocument) or [`YamlStream`](xref:SharpYaml.Model.YamlStream)
+preserves the model's tag directives for later writes. In the formatted text, tags without a matching handle
+use verbatim form, such as `!<tag:example.com,2026:test>`.
 
 ```csharp
 var text = stream.ToString();
 ```
+
+`WriteTo(writer)` also writes the `%YAML` and `%TAG` directives of each document, and ends a document with `...` when
+directives follow. Pass `suppressDocumentTags: true` to leave out the `%TAG` lines, as `ToString()` does.

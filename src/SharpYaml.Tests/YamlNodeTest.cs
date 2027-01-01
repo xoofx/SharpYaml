@@ -13,6 +13,48 @@ namespace SharpYaml.Tests
     public class YamlNodeTest
     {
         [TestMethod]
+        public void FormattingPreservesDocumentTagDirectivesForLaterWrites()
+        {
+            const string directive = "%TAG !e! tag:example.com,2026:";
+            var stream = YamlStream.Load(new StringReader(directive + "\n---\na: !e!test abc"));
+            var start = stream[0].DocumentStart;
+
+            var formatted = stream.ToString();
+            using var writer = new StringWriter();
+            stream.WriteTo(writer);
+
+            var yaml = writer.ToString();
+            StringAssert.Contains(yaml, directive);
+            StringAssert.Contains(yaml, "a: !e!test abc");
+            Assert.AreSame(start, stream[0].DocumentStart);
+            Assert.AreEqual("tag:example.com,2026:", start.Tags["!e!"].Prefix);
+            Assert.AreEqual(formatted, stream.ToString());
+            AssertTaggedValue(yaml);
+        }
+
+        [TestMethod]
+        public void SuppressingDocumentTagsWritesVerbatimTags()
+        {
+            var stream = YamlStream.Load(new StringReader("%TAG !e! tag:example.com,2026:\n---\na: !e!test abc"));
+            using var writer = new StringWriter();
+            stream.WriteTo(writer, suppressDocumentTags: true);
+
+            var yaml = writer.ToString();
+            Assert.DoesNotContain("%TAG", yaml);
+            StringAssert.Contains(yaml, "a: !<tag:example.com,2026:test> abc");
+            Assert.AreEqual(yaml.Trim(), stream.ToString());
+            AssertTaggedValue(yaml);
+        }
+
+        private static void AssertTaggedValue(string yaml)
+        {
+            var stream = YamlStream.Load(new StringReader(yaml));
+            var value = (YamlValue)((YamlMapping)stream[0].Contents)["a"];
+            Assert.AreEqual("tag:example.com,2026:test", value.Tag);
+            Assert.AreEqual("abc", value.Scalar.Value);
+        }
+
+        [TestMethod]
         public void ReadYamlReference()
         {
             var file = System.Reflection.Assembly.GetExecutingAssembly()
@@ -248,6 +290,27 @@ namespace SharpYaml.Tests
             var serialized = new StringBuilder();
             stream.WriteTo(new StringWriter(serialized), true);
             Assert.IsTrue(serialized.ToString().StartsWith("3.14"));
+        }
+
+        [TestMethod]
+        [DataRow("a: 1\n---\nb: 2\n---\nc: 3\n")]
+        [DataRow("---\n- 1\n---\n- 2\n")]
+        [DataRow("{a: 1}\n---\nplain\n---\n'quoted'\n---\n[b]\n")]
+        [DataRow("--- |+\n  text\n\n---\na: 1\n")]
+        [DataRow("a: 1\n---\n---\nb: 2\n")]
+        [DataRow("a: 1\n...\n---\nb: 2\n...\n")]
+        [DataRow("%YAML 1.2\n---\na: 1\n...\n%YAML 1.2\n%TAG !e! tag:example.com,2026:\n---\nb: !e!x 2\n")]
+        public void WriteToKeepsEveryDocument(string yaml)
+        {
+            var stream = YamlStream.Load(new StringReader(yaml));
+            var serialized = new StringWriter();
+
+            stream.WriteTo(serialized);
+            var reloaded = YamlStream.Load(new StringReader(serialized.ToString()));
+
+            CollectionAssert.AreEqual(
+                stream.Select(document => document.Contents.ToString()).ToArray(),
+                reloaded.Select(document => document.Contents.ToString()).ToArray());
         }
     }
 }
