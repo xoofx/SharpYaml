@@ -250,7 +250,8 @@ An explicit style takes precedence over the global
 [`MultilineStringStyle`](overview.md#multiline-string-style) preference. The low-level
 `Emitter` also supports scalar style requests and uses quoted styles where block scalars
 are not legal, such as flow collections and simple keys. It falls back to double quotes for
-unsafe characters and non-LF line breaks too.
+unsafe characters and non-LF line breaks too. The emitter rejects unpaired UTF-16 surrogates
+with `YamlException` in every scalar style.
 
 ## Precedence summary
 

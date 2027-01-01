@@ -192,6 +192,7 @@ public class Emitter : IEmitter
     /// <summary>
     /// Emit an evt.
     /// </summary>
+    /// <exception cref="YamlException">The event sequence is invalid or a scalar contains an unpaired UTF-16 surrogate.</exception>
     public void Emit(ParsingEvent @event)
     {
         events.Enqueue(@event);
@@ -419,15 +420,24 @@ public class Emitter : IEmitter
                 }
             }
 
-            if (!special_characters && (!buffer.IsPrintable() || buffer.Check('\uFEFF')))
+            var character = buffer.Peek(0);
+            var printable = IsPrintable(character);
+            if (!printable || character == '\uFEFF')
             {
                 special_characters = true;
             }
 
-            // The other styles write CR, NEL, LS and PS as a line break, which is read as LF, and control characters as they are,
-            // which is not valid YAML.
-            if (buffer.Check("\r\x85\u2028\u2029") ||
-                (!buffer.IsPrintable() && !buffer.Check("\n\t") && !char.IsSurrogate(buffer.Peek(0))))
+            // Validate before choosing a style: block scalars write the original text directly.
+            if (char.IsSurrogate(character))
+            {
+                if (!CharHelper.IsHighSurrogate(character) || buffer.Position + 1 >= value.Length || !CharHelper.IsLowSurrogate(buffer.Peek(1)))
+                {
+                    throw new YamlException($"Unpaired UTF-16 surrogate at position {buffer.Position} of scalar.");
+                }
+                buffer.Skip(1);
+            }
+            else if (character is '\r' or '\x85' or '\u2028' or '\u2029' ||
+                     (!printable && character is not ('\n' or '\t')))
             {
                 needs_escape = true;
             }
@@ -1283,22 +1293,8 @@ public class Emitter : IEmitter
                         }
                         else if (CharHelper.IsHighSurrogate(character))
                         {
-                            char nextChar;
-                            if (index + 1 < value.Length && CharHelper.IsLowSurrogate(nextChar = value[index + 1]))
-                            {
-                                Write('U');
-                                Write(CharHelper.ConvertToUtf32(character, nextChar).ToString("X08", CultureInfo.InvariantCulture));
-                                index++;
-                            }
-                            else
-                            {
-                                throw new YamlException($"Unable to encode character low surrogate after high surrogate [{character}] at position {index + 1} of text `{value}`");
-                            }
-                        }
-                        else if (CharHelper.IsLowSurrogate(character))
-                        {
-                            // The scanner rejects the escape of an unpaired surrogate.
-                            throw new YamlException($"Unable to encode low surrogate without a high surrogate [{character}] at position {index} of text `{value}`");
+                            Write('U');
+                            Write(CharHelper.ConvertToUtf32(character, value[++index]).ToString("X08", CultureInfo.InvariantCulture));
                         }
                         else
                         {

@@ -177,7 +177,7 @@ public sealed class EmitterEdgeCaseTests
     [DataRow(ScalarStyle.Folded)]
     public void Emit_ScalarStyles_PreserveText(ScalarStyle style)
     {
-        foreach (var value in new[] { "a \U0001F600", "'a", "a\r\nb", "a\rb", "a\u0085b", "a\u2028b", "a\u2029b", "a\n\u0001", "a\n\tb" })
+        foreach (var value in new[] { "a \U0001F600", "a\n\U00010000\U0010FFFF", "'a", "a\r\nb", "a\rb", "a\u0085b", "a\u2028b", "a\u2029b", "a\n\u0001", "a\n\tb" })
         {
             var yaml = EmitDocument(new Scalar(null, null, value, style, true, true));
             Assert.AreEqual(value, YamlSerializer.Deserialize<string>(yaml), yaml);
@@ -185,11 +185,15 @@ public sealed class EmitterEdgeCaseTests
     }
 
     [TestMethod]
-    public void Emit_UnpairedSurrogate_Throws()
+    [DataRow(ScalarStyle.Any)]
+    [DataRow(ScalarStyle.DoubleQuoted)]
+    [DataRow(ScalarStyle.Literal)]
+    [DataRow(ScalarStyle.Folded)]
+    public void Emit_UnpairedSurrogate_Throws(ScalarStyle style)
     {
-        foreach (var value in new[] { "a\uD83D", "\uDE00a", "\uDE00\uD83D" })
+        foreach (var value in new[] { "a\uD83D", "\uDE00a", "\uDE00\uD83D", "a\n\uD83D", "a\n\uDE00" })
         {
-            Assert.Throws<YamlException>(() => EmitDocument(new Scalar(null, null, value, ScalarStyle.DoubleQuoted, true, true)));
+            Assert.Throws<YamlException>(() => EmitDocument(new Scalar(null, null, value, style, true, true)));
         }
     }
 
